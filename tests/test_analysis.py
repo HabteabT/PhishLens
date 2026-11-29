@@ -1,0 +1,266 @@
+import json
+
+import httpx
+
+from phishlens.analyzers import build_analyzers
+from phishlens.analyzers.base import BaseAnalyzer
+from phishlens.analyzers.optional_ai import OptionalAIAnalyzer
+from phishlens.config import Settings
+from phishlens.examples import EXAMPLES
+from phishlens.pipeline import Pipeline
+from phishlens.scoring import (
+    DISCLAIMER,
+    LOW_MAX,
+    SEVERITY_WEIGHTS,
+    SUSPICIOUS_MAX,
+    verdict_for,
+)
+
+EXPECTED = {
+    "phishing-email": "likely_phishing",
+    "short-link": "suspicious",
+    "urgent-note": "low",
+    "ordinary-note": "low",
+}
+
+
+def pipeline(tmp_path, **kwargs):
+    settings = Settings(storage_path=tmp_path / "analyses.jsonl", **kwargs)
+    return Pipeline(settings), settings
+
+
+def test_score_bands_are_stable():
+    assert SEVERITY_WEIGHTS == {"info": 0, "low": 10, "medium": 24, "high": 56}
+    assert LOW_MAX == 20
+    assert SUSPICIOUS_MAX == 55
+    assert verdict_for(0) == "low"
+    assert verdict_for(20) == "low"
+    assert verdict_for(21) == "suspicious"
+    assert verdict_for(55) == "suspicious"
+    assert verdict_for(56) == "likely_phishing"
+
+
+def test_fictional_examples_match_their_labels(tmp_path):
+    checker, _settings = pipeline(tmp_path)
+    for sample in EXAMPLES:
+        result = checker.analyze(sample["content"])
+        assert result.verdict == EXPECTED[sample["id"]]
+        assert result.disclaimer == DISCLAIMER
+        assert result.stored is False
+        assert result.assessment
+        assert result.observations is not None
+        assert result.sources
+
+
+def test_urgent_note_keeps_the_clue_separate_from_a_low_assessment(tmp_path):
+    checker, _settings = pipeline(tmp_path)
+    sample = next(item for item in EXAMPLES if item["id"] == "urgent-note")
+    result = checker.analyze(sample["content"])
+    clue = next(item for item in result.observations if item.id == "urgency")
+    assert clue.severity == "low"
+    assert clue.kind == "clue"
+    assert "does not mean this message is safe" in result.assessment
+    assert result.assessment != clue.detail
+    assert result.score == SEVERITY_WEIGHTS["low"]
+
+
+def test_short_link_is_suspicious_and_is_not_opened(tmp_path):
+    checker, _settings = pipeline(tmp_path)
+    result = checker.analyze("https://bit.ly/club-notes")
+    assert result.input_kind == "url"
+    assert result.verdict == "suspicious"
+    assert result.score == SEVERITY_WEIGHTS["medium"]
+    source = next(item for item in result.sources if item.id == "url_signals")
+    assert "None were opened" in source.detail
+
+
+def test_official_signin_page_stays_low_risk(tmp_path):
+    checker, _settings = pipeline(tmp_path)
+    result = checker.analyze("https://www.paypal.com/signin")
+    assert result.verdict == "low"
+    assert not any(item.severity == "high" for item in result.observations)
+    assert any(item.severity == "info" for item in result.observations)
+
+
+def test_shared_host_without_a_brand_is_not_a_lookalike(tmp_path):
+    checker, _settings = pipeline(tmp_path)
+    result = checker.analyze("https://notes.github.io/class")
+    assert result.verdict == "low"
+    assert not any(item.id.startswith("lookalike") for item in result.observations)
+
+
+def test_brand_on_shared_hosting_is_likely_phishing(tmp_path):
+    checker, _settings = pipeline(tmp_path)
+    result = checker.analyze("https://paypal.github.io/verify")
+    assert result.verdict == "likely_phishing"
+
+
+def test_typosquat_and_benign_compound_word(tmp_path):
+    checker, _settings = pipeline(tmp_path)
+    phish = checker.analyze("https://paypa1.com/login")
+    benign = checker.analyze("https://apple-pie.example")
+    assert phish.verdict == "likely_phishing"
+    assert benign.verdict == "low"
+    assert not any(item.severity in {"medium", "high"} for item in benign.observations)
+
+
+def test_mixed_script_host_is_likely_phishing(tmp_path):
+    checker, _settings = pipeline(tmp_path)
+    result = checker.analyze("https://\u0430bcdef.com/")
+    assert result.verdict == "likely_phishing"
+    assert any("mix" in item.title.lower() or "familiar" in item.title.lower() for item in result.observations)
+
+
+def test_homoglyph_brand_is_likely_phishing(tmp_path):
+    checker, _settings = pipeline(tmp_path)
+    host = "\u0430pple.com".encode("idna").decode("ascii")
+    result = checker.analyze(f"https://{host}/login")
+    assert result.verdict == "likely_phishing"
+
+
+def test_misleading_link_text(tmp_path):
+    checker, _settings = pipeline(tmp_path)
+    mismatched = checker.analyze(
+        '<a href="https://evil.example/login">https://paypal.com/login</a>'
+    )
+    matched = checker.analyze(
+        '<a href="https://www.paypal.com/signin">https://paypal.com/signin</a>'
+    )
+    assert mismatched.verdict == "likely_phishing"
+    assert any(item.id.startswith("mismatch") for item in mismatched.observations)
+    assert matched.verdict == "low"
+    assert not any(item.id.startswith("mismatch") for item in matched.observations)
+
+
+def test_reply_to_mismatch_is_suspicious_on_its_own(tmp_path):
+    checker, _settings = pipeline(tmp_path)
+    message = (
+        "From: Alex <alex@school.example>\n"
+        "Reply-To: alex@other.example\n"
+        "Subject: Notes\n"
+        "\n"
+        "See you tomorrow.\n"
+    )
+    result = checker.analyze(message)
+    assert result.input_kind == "email"
+    assert result.verdict == "suspicious"
+    assert any(item.id == "reply-to-mismatch" for item in result.observations)
+
+
+def test_negated_password_advice_is_not_treated_as_a_request(tmp_path):
+    checker, _settings = pipeline(tmp_path)
+    result = checker.analyze("Do not verify your password from a random email.")
+    assert result.verdict == "low"
+    assert not any(item.id == "credential-request" for item in result.observations)
+
+
+def test_password_request_is_likely_phishing(tmp_path):
+    checker, _settings = pipeline(tmp_path)
+    result = checker.analyze("Please verify your password now.")
+    assert result.verdict == "likely_phishing"
+
+
+def test_ip_link_is_suspicious(tmp_path):
+    checker, _settings = pipeline(tmp_path)
+    result = checker.analyze("http://203.0.113.10/login")
+    assert result.verdict == "suspicious"
+
+
+def test_storage_requires_both_the_server_and_the_user(tmp_path):
+    message = "Please verify your password now."
+    off, _off_settings = pipeline(tmp_path, allow_storage=False)
+    refused = off.analyze(message, remember=True)
+    assert refused.stored is False
+    assert not (tmp_path / "analyses.jsonl").exists()
+
+    allowed_path = tmp_path / "kept.jsonl"
+    allowed = Pipeline(Settings(allow_storage=True, storage_path=allowed_path))
+    skipped = allowed.analyze(message, remember=False)
+    assert skipped.stored is False
+    assert not allowed_path.exists()
+    saved = allowed.analyze(message, remember=True)
+    assert saved.stored is True
+    record = json.loads(allowed_path.read_text(encoding="utf-8"))
+    assert record["content"] == message
+
+
+def test_blocklist_hit_is_reported_as_its_own_source(tmp_path):
+    blocklist = tmp_path / "blocklist.txt"
+    blocklist.write_text("# comment\nphish.example\n", encoding="utf-8")
+    checker = Pipeline(
+        Settings(
+            blocklist_path=blocklist,
+            storage_path=tmp_path / "analyses.jsonl",
+        )
+    )
+    result = checker.analyze("https://login.phish.example/account")
+    assert any(item.source_id == "blocklist" for item in result.observations)
+    source = next(item for item in result.sources if item.id == "blocklist")
+    assert source.status == "used"
+
+
+def test_threat_intel_sends_the_link_to_the_service_not_to_the_link(tmp_path):
+    seen = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen["host"] = request.url.host
+        seen["auth"] = request.headers.get("authorization")
+        seen["body"] = json.loads(request.content.decode())
+        return httpx.Response(200, json={"threat": True, "detail": "Listed as phishing."})
+
+    settings = Settings(
+        threat_intel_url="https://reputation.example/check",
+        threat_intel_api_key="test-key",
+        storage_path=tmp_path / "analyses.jsonl",
+    )
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+    analyzers = build_analyzers(settings)
+    analyzers = [
+        type(item)(settings, client=client) if item.id == "threat_intel" else item for item in analyzers
+    ]
+    result = Pipeline(settings, analyzers).analyze("https://bit.ly/club-notes")
+    assert seen["host"] == "reputation.example"
+    assert seen["auth"] == "Bearer test-key"
+    assert seen["body"]["url"] == "https://bit.ly/club-notes"
+    assert result.verdict == "likely_phishing"
+    assert any(item.source_id == "threat_intel" for item in result.observations)
+
+
+def test_optional_model_cannot_lower_a_local_result(tmp_path):
+    def handler(_request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            json={"choices": [{"message": {"content": '{"concern":"low","explanation":"No extra clue."}'}}]},
+        )
+
+    settings = Settings(ai_api_key="test-key", ai_base_url="https://models.example/v1")
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+    analyzers = build_analyzers(settings)
+    analyzers = [
+        OptionalAIAnalyzer(settings, client=client) if item.id == "optional_ai" else item for item in analyzers
+    ]
+    result = Pipeline(settings, analyzers).analyze("https://paypa1.com/login")
+    assert result.verdict == "likely_phishing"
+    comment = next(item for item in result.observations if item.kind == "model")
+    assert comment.severity == "info"
+    assert comment.source_label == "Optional AI review"
+
+
+def test_extra_analyzer_can_be_registered(tmp_path):
+    class Marker(BaseAnalyzer):
+        id = "marker"
+        label = "Marker"
+
+        def execute(self, submission):
+            return self.report("used", "Added by a test."), [
+                self.clue(
+                    observation_id="marker",
+                    title="Extra check",
+                    detail="Ran.",
+                    severity="info",
+                )
+            ]
+
+    result = Pipeline(Settings(), [Marker()]).analyze("Hello from the study group.")
+    assert result.sources[0].id == "marker"
+    assert result.verdict == "low"
