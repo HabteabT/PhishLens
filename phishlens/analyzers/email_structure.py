@@ -1,0 +1,88 @@
+"""Checks on a pasted From header and Reply-To header."""
+
+from __future__ import annotations
+
+import re
+
+from phishlens.analyzers.base import BaseAnalyzer, Submission
+from phishlens.brands import BRANDS, brand_hits, brands_in_text, fold, registrable_domain
+from phishlens.extract import domain_of, split_mailbox
+from phishlens.models import Observation, SourceReport
+
+
+def _original_brand(display_name: str, brand: str) -> str:
+    folded = fold(display_name)
+    match = re.search(rf"\b{re.escape(brand)}\b", folded)
+    if match is None:
+        return brand
+    return display_name[match.start() : match.end()]
+
+
+class EmailStructureAnalyzer(BaseAnalyzer):
+    id = "email_structure"
+    label = "Email header checks"
+    source_kind = "heuristic"
+
+    def execute(self, submission: Submission) -> tuple[SourceReport, list[Observation]]:
+        headers = submission.headers
+        if "from" not in headers:
+            return (
+                self.report("skipped", "No From header was found, so this was not read as an email header block."),
+                [],
+            )
+        findings: list[Observation] = []
+        display_name, address = split_mailbox(headers["from"])
+        from_domain = domain_of(address)
+        if from_domain:
+            hits = brand_hits(from_domain)
+            if hits:
+                hit = hits[0]
+                findings.append(
+                    self.clue(
+                        observation_id="from-lookalike",
+                        title="The sender address imitates a familiar name",
+                        detail=(
+                            f"The From address uses {from_domain}. That resembles {hit.brand}, "
+                            f"but the registered domain is {registrable_domain(from_domain)}."
+                        ),
+                        evidence=headers["from"],
+                        severity="high",
+                    )
+                )
+            for brand in brands_in_text(display_name):
+                if registrable_domain(from_domain) not in BRANDS[brand]:
+                    shown = _original_brand(display_name, brand)
+                    findings.append(
+                        self.clue(
+                            observation_id=f"display-name-{brand}",
+                            title="The display name and the sender domain disagree",
+                            detail=(
+                                f"The name says {shown}, but the address is at {from_domain}. "
+                                "The domain in the address is the part that identifies the mailbox."
+                            ),
+                            evidence=headers["from"],
+                            severity="high",
+                        )
+                    )
+                    break
+        reply_to = headers.get("reply-to", "")
+        if reply_to and from_domain:
+            _, reply_address = split_mailbox(reply_to)
+            reply_domain = domain_of(reply_address) or reply_to
+            if reply_domain and registrable_domain(reply_domain) != registrable_domain(from_domain):
+                findings.append(
+                    self.clue(
+                        observation_id="reply-to-mismatch",
+                        title="Replies would go to a different domain",
+                        detail=(
+                            f"The visible sender is at {registrable_domain(from_domain)}, "
+                            f"while Reply-To uses {registrable_domain(reply_domain)}. "
+                            "Mailing lists sometimes do this. It is still worth checking before you reply."
+                        ),
+                        evidence=reply_to,
+                        severity="medium",
+                    )
+                )
+        if not findings:
+            return self.report("used", "Read the From header and did not find a mismatch."), []
+        return self.report("used", "Compared the display name, From address, and Reply-To address."), findings
