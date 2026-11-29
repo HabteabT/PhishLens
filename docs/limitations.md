@@ -1,0 +1,28 @@
+# Limitations
+
+PhishLens helps a person slow down before clicking or replying. It is not a mail gateway, a browser filter, or a finding that a message is safe.
+
+## A quiet result is not safety
+
+Checks look for a fixed set of clues. A message can be hostile without any of them. The assessment says this on every low-risk result, and the disclaimer says it on every result.
+
+## What the checks cannot see
+
+- Pictures, attachments, and password-protected files are not opened. Only pasted text is read.
+- Short links are not followed, on purpose. The destination stays hidden, and the result says so.
+- Pages are not loaded, and domains are not resolved. A convincing host with no lexical clue can score low.
+- The header parser only understands a simple header block, not a full mail export.
+- Phrase lists are English. Other languages need more phrases.
+- A write-up about phishing can contain the same phrases and score higher because of that.
+- A casual sentence such as "please verify your password" or "pick up a gift card" can score as high as a fraud request. Negation such as "do not verify your password" is ignored when it sits immediately in front of the phrase.
+- The brand list is short. Real organizations that are missing from it will not get a lookalike warning. Names that are also ordinary words, such as a host that is exactly `chase.example`, can be flagged.
+- A one-character typo is only checked for brand names of six letters or more, so shorter names produce fewer accidental hits and also miss some lookalikes.
+- International domains written in punycode get a mild clue even when they are legitimate. Mixed-script hosts are treated as serious.
+- Shared hosting such as `github.io` is only a note, unless another brand name appears in front of it.
+- The optional model can be wrong, vague, or unavailable. It cannot lower the local score, and it is not a substitute for the local checks.
+- A reputation service reports whatever the operator connected. A "not listed" answer is not evidence that a link is safe.
+- Storage, when both the operator and the user turn it on, is a local JSONL file. It is not access-controlled beyond the machine and the process.
+
+## What PhishLens will not do
+
+It does not send email, click links, log into accounts, or generate phishing content. Optional network calls go to the model or reputation endpoint the operator configured, not to the site in the message.
