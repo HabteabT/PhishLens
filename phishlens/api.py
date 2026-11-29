@@ -1,0 +1,69 @@
+"""HTTP API and the local web interface."""
+
+from __future__ import annotations
+
+from fastapi import FastAPI, HTTPException
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
+
+from phishlens.config import Settings, configure_logging, load_settings
+from phishlens.examples import EXAMPLES
+from phishlens.models import AnalysisResult
+from phishlens.pipeline import Pipeline
+
+
+class AnalyzeRequest(BaseModel):
+    content: str = Field(max_length=20000)
+    input_kind: str = "auto"
+    remember: bool = False
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    configure_logging()
+    active = settings if settings is not None else load_settings()
+    pipeline = Pipeline(active)
+    app = FastAPI(
+        title="PhishLens",
+        version="0.1.0",
+        description="Decision-support checks for suspicious links, emails, and messages.",
+    )
+
+    @app.middleware("http")
+    async def privacy_headers(request, call_next):
+        response = await call_next(request)
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["Referrer-Policy"] = "no-referrer"
+        if request.url.path.startswith("/api/"):
+            response.headers["Cache-Control"] = "no-store"
+        return response
+
+    @app.get("/api/health")
+    def health() -> dict:
+        return {"status": "ok"}
+
+    @app.get("/api/meta")
+    def meta() -> dict:
+        return pipeline.meta()
+
+    @app.get("/api/examples")
+    def examples() -> dict:
+        return {
+            "note": "Fictional samples for trying the tool. They are not live attacks.",
+            "examples": EXAMPLES,
+        }
+
+    @app.post("/api/analyze", response_model=AnalysisResult)
+    def analyze(body: AnalyzeRequest) -> AnalysisResult:
+        if body.input_kind not in {"auto", "url", "email", "message"}:
+            raise HTTPException(status_code=400, detail="Choose auto, link, email, or message.")
+        try:
+            return pipeline.analyze(body.content, body.input_kind, body.remember)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    if active.web_dir.is_dir():
+        app.mount("/", StaticFiles(directory=str(active.web_dir), html=True), name="web")
+    return app
+
+
+app = create_app()
