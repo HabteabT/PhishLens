@@ -1,0 +1,72 @@
+from fastapi.testclient import TestClient
+
+from phishlens.config import PACKAGE_ROOT, Settings
+from phishlens.scoring import DISCLAIMER
+from phishlens.api import create_app
+
+
+def test_page_is_local_and_states_the_limit():
+    html = (PACKAGE_ROOT / "web" / "index.html").read_text(encoding="utf-8")
+    script = (PACKAGE_ROOT / "web" / "app.js").read_text(encoding="utf-8")
+    assert DISCLAIMER in html
+    assert "0-20" in html
+    assert "21-55" in html
+    assert "56-100" in html
+    for token in ("innerHTML", "outerHTML", "insertAdjacentHTML", "localStorage", "sessionStorage", "document.write"):
+        assert token not in script
+    assert "Observed clues" in script
+    assert "Assessment" in script
+
+
+def test_meta_hides_secrets_and_analyze_does_not_store(tmp_path):
+    settings = Settings(
+        allow_storage=False,
+        storage_path=tmp_path / "analyses.jsonl",
+        ai_api_key="super-secret-value",
+        ai_model="demo-model",
+        threat_intel_url="https://reputation.example/check",
+        threat_intel_api_key="another-secret",
+    )
+    client = TestClient(create_app(settings))
+    meta = client.get("/api/meta")
+    assert meta.status_code == 200
+    body = meta.json()
+    assert body["ai_configured"] is True
+    assert body["ai_model"] == "demo-model"
+    assert body["threat_intel_configured"] is True
+    assert body["storage_enabled"] is False
+    assert body["fetches_submitted_urls"] is False
+    text = meta.text
+    assert "super-secret-value" not in text
+    assert "another-secret" not in text
+
+    analyzed = client.post(
+        "/api/analyze",
+        json={"content": "Hey, can you send the form today? It's urgent.", "remember": True},
+    )
+    assert analyzed.status_code == 200
+    payload = analyzed.json()
+    assert payload["verdict"] == "low"
+    assert payload["stored"] is False
+    assert payload["disclaimer"] == DISCLAIMER
+    assert "assessment" in payload and "observations" in payload
+    assert not (tmp_path / "analyses.jsonl").exists()
+
+
+def test_blank_input_is_rejected(tmp_path):
+    client = TestClient(create_app(Settings(storage_path=tmp_path / "analyses.jsonl")))
+    response = client.post("/api/analyze", json={"content": "   "})
+    assert response.status_code == 400
+    assert "Paste" in response.json()["detail"]
+
+
+def test_home_page_loads():
+    client = TestClient(create_app(Settings()))
+    page = client.get("/")
+    assert page.status_code == 200
+    assert "PhishLens" in page.text
+    health = client.get("/api/health")
+    assert health.json()["status"] == "ok"
+    examples = client.get("/api/examples")
+    ids = [item["id"] for item in examples.json()["examples"]]
+    assert "phishing-email" in ids
