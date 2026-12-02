@@ -2,9 +2,7 @@
 
 PhishLens is an open-source decision-support tool for suspicious links, emails, and messages. Paste something you are unsure about. It lists the clues it can see, then gives a separate assessment: **Low risk**, **Suspicious**, or **Likely phishing**.
 
-A low-risk result does not mean a message is safe. A high score is not proof of an attack. Confirm anything important through a channel you already trust.
-
-Local checks run on the machine where PhishLens is running. They do not open the link. Nothing is saved unless an operator turns storage on and you opt in for that analysis. Optional AI and reputation checks stay off until an API key is configured.
+The result is decision support, not proof that a message is safe or malicious. A low-risk result does not mean a message is safe. A high score is not proof of an attack. Confirm anything important through a channel you already trust.
 
 ## What you can do
 
@@ -16,14 +14,33 @@ Local checks run on the machine where PhishLens is running. They do not open the
 
 ## Quick start
 
+Docker is the simplest way to run PhishLens. From the project folder:
+
+```powershell
+docker compose up --build
+```
+
+Leave that window open, then open [http://127.0.0.1:8000](http://127.0.0.1:8000). Press Ctrl+C to stop it, or run `docker compose down` in another terminal.
+
+If port 8000 is already taken, pick another one:
+
+```powershell
+$env:PHISHLENS_PUBLISH_PORT = "8010"
+docker compose up --build
+```
+
+Then open [http://127.0.0.1:8010](http://127.0.0.1:8010).
+
+The page is published only on your own computer. Inside the container the app listens on all interfaces so Docker can forward that port.
+
+### Without Docker
+
 Python 3.10 or newer is required.
 
 Windows:
 
 ```powershell
-py -3 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt -r requirements-dev.txt
-.\.venv\Scripts\python.exe -m phishlens
+.\run.bat
 ```
 
 macOS or Linux:
@@ -41,6 +58,18 @@ Run the tests from the repository root:
 ```bash
 python -m pytest
 ```
+
+## What it processes and stores
+
+PhishLens reads the URL, email, or message you paste. That text is the only input.
+
+- Local checks run on the machine where the app is running. They do not open the link, and they do not contact the site in the message.
+- By default the paste is kept only for that request. It is not written to disk, and the page does not save it in browser storage.
+- A submission is stored only when storage is turned on and you opt in for that analysis. The saved row is the full text plus the time, verdict, and score, in `data/analyses.jsonl` on that server. That folder is gitignored.
+- An optional AI review sends the pasted text to the configured model only when an API key is set.
+- An optional reputation check sends extracted links to the configured service only when that service is set. It does not send the rest of the message, and it does not open the links.
+
+Details are in [docs/configuration.md](docs/configuration.md).
 
 ## How a result is organized
 
@@ -80,4 +109,4 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). New checks should report observations an
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+PhishLens is released under the MIT License, so other people can use, change, and share it. See [LICENSE](LICENSE). The copyright holder is Habteab Teame.
