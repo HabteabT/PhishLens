@@ -1,0 +1,13 @@
+services:
+  phishlens:
+    build: .
+    ports:
+      # Published only on this computer. The app listens on every interface inside the container.
+      # Set PHISHLENS_PUBLISH_PORT if 8000 is already in use.
+      - "127.0.0.1:${PHISHLENS_PUBLISH_PORT:-8000}:8000"
+    environment:
+      PHISHLENS_HOST: 0.0.0.0
+      PHISHLENS_PORT: "8000"
+    volumes:
+      # Optional saved analyses stay on your machine, in the gitignored data folder.
+      - ./data:/app/data
