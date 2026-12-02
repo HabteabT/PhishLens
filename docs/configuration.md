@@ -13,6 +13,8 @@ Secrets belong in the environment or in a gitignored `.env` file. `.env.example`
 
 Binding to `127.0.0.1` keeps the app on your own computer. If you change the host, anyone who can reach that address can submit text, and can use any optional service you configured.
 
+`docker compose up` sets `PHISHLENS_HOST` to `0.0.0.0` inside the container and publishes the port as `127.0.0.1:8000` on your machine. The container can receive the forwarded connection, and other computers on your network still cannot open the page.
+
 ## Storage
 
 Storage is off unless both of these are true:
