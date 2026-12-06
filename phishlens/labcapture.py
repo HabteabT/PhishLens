@@ -66,3 +66,20 @@ def dns_query(name: str) -> bytes:
         bytes([len(label)]) + label.encode("ascii") for label in name.split(".") if label
     )
     return struct.pack("!HHHHHH", 0x1234, 0x0100, 1, 0, 0, 0) + labels + b"\x00" + struct.pack("!HH", 1, 1)
+
+
+def tls_client_hello(server_name: str) -> bytes:
+    host = server_name.encode("ascii")
+    extension_data = struct.pack("!HBH", len(host) + 3, 0, len(host)) + host
+    extension = struct.pack("!HH", 0, len(extension_data)) + extension_data
+    hello = (
+        struct.pack("!H", 0x0303)
+        + b"\x11" * 32
+        + b"\x00"
+        + struct.pack("!HH", 2, 0x002F)
+        + b"\x01\x00"
+        + struct.pack("!H", len(extension))
+        + extension
+    )
+    handshake = b"\x01" + len(hello).to_bytes(3, "big") + hello
+    return b"\x16" + struct.pack("!HH", 0x0301, len(handshake)) + handshake
