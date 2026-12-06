@@ -157,12 +157,9 @@ function render(data) {
   result.append(notes, el("p", "storage-note", data.storage_note));
 }
 
-function addList(parent, title, rows, emptyText) {
+function addList(parent, title, rows) {
+  if (!rows.length) return;
   parent.append(el("h3", null, title));
-  if (!rows.length) {
-    parent.append(el("p", "hint", emptyText));
-    return;
-  }
   const list = el("ul", "steps");
   rows.forEach((row) => list.append(el("li", null, row)));
   parent.append(list);
@@ -171,51 +168,35 @@ function addList(parent, title, rows, emptyText) {
 function appendCapture(report) {
   const capture = report.capture;
   const block = el("section", "reading");
+  const shared = report.names_in_both.length
+    ? `Shared name: ${report.names_in_both.join(", ")}.`
+    : "No shared name.";
   block.append(
     el("p", "kicker", capture.fictional ? "Fictional capture" : "Capture"),
     el("h3", null, "This reading does not change the score"),
-    el("p", "assessment", report.summary)
+    el("p", "assessment", shared)
   );
-  addList(block, "Names in the message and the capture", report.names_in_both, "None.");
-  addList(block, "Names only in the message", report.names_only_in_message, "None.");
-  addList(block, "Names only in the capture", report.names_only_in_capture, "None.");
+  addList(block, "Only in the capture", report.names_only_in_capture);
+  const detail = el("details", "more");
+  const body = el("div");
+  addList(body, "DNS names", capture.dns_names.map((item) => `${item.name} (${item.count})`));
+  addList(body, "TLS server names", capture.tls_names.map((item) => `${item.name} (${item.count})`));
+  addList(body, "HTTP host names", capture.http_hosts.map((item) => `${item.name} (${item.count})`));
   addList(
-    block,
-    "DNS names",
-    capture.dns_names.map((item) => `${item.name} (${item.count})`),
-    "No DNS question names were read."
-  );
-  addList(
-    block,
-    "TLS server names",
-    capture.tls_names.map((item) => `${item.name} (${item.count})`),
-    "No TLS server name was visible."
-  );
-  addList(
-    block,
-    "HTTP host names",
-    capture.http_hosts.map((item) => `${item.name} (${item.count})`),
-    "No unencrypted HTTP Host header was read."
-  );
-  addList(
-    block,
+    body,
     "TCP connections",
     capture.connections.map((item) => {
       const start = item.started ? "connection start" : "later packets";
       const packets = item.packets === 1 ? "1 packet" : `${item.packets} packets`;
       return `${item.source} → ${item.destination} · ${packets} · ${start}`;
-    }),
-    "No TCP connections were read."
+    })
   );
-  block.append(
-    el(
-      "p",
-      "hint",
-      `${capture.file_format} · ${capture.packet_count} packets · ${capture.parsed_packets} read · ${capture.skipped_packets} skipped`
-    )
+  addList(body, "What the capture does not show", capture.limitations);
+  detail.append(
+    el("summary", null, `${capture.parsed_packets} packets read`),
+    body
   );
-  addList(block, "What the capture does not show", capture.limitations, "None.");
-  block.append(el("p", "storage-note", report.storage_note));
+  block.append(detail, el("p", "storage-note", report.storage_note));
   result.append(block);
 }
 
@@ -226,7 +207,7 @@ function renderReport(report, messageSavedNote) {
     result.append(
       el("p", "kicker", "Result"),
       el("h2", null, "Capture only"),
-      el("p", "lede", "No message was pasted, so there is no message score. The capture below is not a phishing verdict.")
+      el("p", "lede", "No message score. The capture is not a phishing verdict.")
     );
     appendCapture(report);
     return;
