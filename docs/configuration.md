@@ -15,6 +15,10 @@ Binding to `127.0.0.1` keeps the app on your own computer. If you change the hos
 
 `docker compose up` sets `PHISHLENS_HOST` to `0.0.0.0` inside the container and publishes the port as `127.0.0.1:8000` on your machine. The container can receive the forwarded connection, and other computers on your network still cannot open the page.
 
+## Network files
+
+There is no setting for packet capture. PhishLens does not listen on a network interface. On the check page you can attach a pcap or pcapng, or use the built-in fictional capture. The file is limited to 8 MB, read in memory, and discarded. It is never written to `data/`.
+
 ## Storage
 
 Storage is off unless both of these are true:
