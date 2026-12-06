@@ -42,3 +42,22 @@ def test_pcapng_reads_the_same_names(tmp_path):
     names = [item.name for item in report.capture.dns_names]
     assert "paypa1-secure-login.example" in names
     assert "study-group.example" in names
+
+
+def test_http_host_is_kept_and_the_password_is_not(tmp_path):
+    request = (
+        b"GET /login?password=super-secret-value HTTP/1.1\r\n"
+        b"Host: evil.example:80\r\n"
+        b"\r\n"
+        b"password=super-secret-value"
+    )
+    frame = ethernet(ipv4("192.0.2.10", "198.51.100.20", 6, tcp(40000, 80, request)))
+    report = investigate(
+        pcap_bytes([frame]),
+        "https://evil.example/login",
+        _pipeline(tmp_path),
+        "web.pcap",
+    )
+    assert report.capture.http_hosts[0].name == "evil.example"
+    assert "evil.example" in report.names_in_both
+    assert "super-secret-value" not in report.model_dump_json()
