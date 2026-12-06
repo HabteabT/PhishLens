@@ -73,3 +73,8 @@ def test_a_quiet_message_is_not_declared_safe_when_the_capture_differs(tmp_path)
     assert report.message is not None
     assert report.message.verdict == "low"
     assert "does not mean the message is safe" in report.summary
+
+
+def test_other_file_types_are_refused(tmp_path):
+    with pytest.raises(ValueError, match="pcap"):
+        investigate(b"this is not a capture", "", _pipeline(tmp_path))
