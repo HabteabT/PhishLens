@@ -91,3 +91,7 @@ Off until `PHISHLENS_AI_API_KEY` is set. The pasted text is sent to an OpenAI-co
 ## Adding a check
 
 Register it in `phishlens/analyzers/__init__.py`. The pipeline will include it in `sources` for every analysis. See [CONTRIBUTING.md](../CONTRIBUTING.md).
+
+## Network files are not a check
+
+A pcap or pcapng is read on the same page as the message, under a separate heading. It is not part of the scoring pipeline, so it cannot raise or lower the message score. See [network.md](network.md).
