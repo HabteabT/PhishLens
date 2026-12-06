@@ -19,6 +19,7 @@ from phishlens.scoring import (
     verdict_for,
 )
 from phishlens.storage import AnalysisStore, storage_note
+from phishlens.training import example_count
 
 
 class Pipeline:
@@ -43,6 +44,8 @@ class Pipeline:
                 self.settings.threat_intel_url and self.settings.threat_intel_api_key
             ),
             "blocklist_configured": blocklist_on,
+            "training_enabled": self.settings.allow_training,
+            "training_examples": example_count(self.settings.training_path) if self.settings.allow_training else 0,
             "fetches_submitted_urls": False,
             "decrypts_traffic": False,
             "capture_max_bytes": 8 * 1024 * 1024,
