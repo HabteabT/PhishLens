@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 from phishlens import __version__
 from phishlens.config import Settings, configure_logging, load_settings
 from phishlens.examples import EXAMPLES
+from phishlens.labcapture import fictional_capture
 from phishlens.models import AnalysisResult
 from phishlens.network import InvestigationReport, investigate
 from phishlens.pipeline import Pipeline
@@ -18,6 +19,10 @@ class AnalyzeRequest(BaseModel):
     content: str = Field(max_length=20000)
     input_kind: str = "auto"
     remember: bool = False
+
+
+class SampleCaptureRequest(BaseModel):
+    content: str = Field(default="", max_length=20000)
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -71,6 +76,19 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         blob = await file.read(8 * 1024 * 1024 + 1)
         try:
             return investigate(blob, content, pipeline, file.filename or "capture")
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.post("/api/capture/sample", response_model=InvestigationReport)
+    def capture_sample(body: SampleCaptureRequest) -> InvestigationReport:
+        try:
+            return investigate(
+                fictional_capture(),
+                body.content,
+                pipeline,
+                "fictional-lab.pcap",
+                fictional=True,
+            )
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
