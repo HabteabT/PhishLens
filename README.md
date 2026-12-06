@@ -52,7 +52,7 @@ python3 -m venv .venv
 .venv/bin/python -m phishlens
 ```
 
-Open [http://127.0.0.1:8000](http://127.0.0.1:8000). The API is at `/api/analyze` and `/api/meta`.
+Open [http://127.0.0.1:8000](http://127.0.0.1:8000). The message check is `/api/analyze`. A capture is `/api/capture`. `/api/meta` says what is turned on, and it does not include secrets.
 
 Run the tests from the repository root:
 
