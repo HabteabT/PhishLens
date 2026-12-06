@@ -95,6 +95,7 @@ A serious clue is worth 56 points, so one of them reaches Likely phishing. A str
 phishlens/analyzers/   Checks. Add a new one here and register it.
 phishlens/scoring.py   Weights, verdict bands, assessment text.
 phishlens/pipeline.py  Runs the checks and keeps clues separate from the verdict.
+phishlens/network.py   Reads a capture and lines its names up with the message. It does not change the score.
 phishlens/web/         The browser interface. The message and an optional capture share one page.
 docs/                  Analysis, limitations, network files, and configuration.
 ```
