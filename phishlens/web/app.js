@@ -158,6 +158,7 @@ function render(data) {
   const notes = el("details", "more");
   notes.append(el("summary", null, "Checks and next steps"), steps, sources);
   result.append(notes, el("p", "storage-note", data.storage_note));
+  if (metaState.training_enabled) result.append(trainActions());
 }
 
 function addList(parent, title, rows) {
@@ -201,6 +202,43 @@ function appendCapture(report) {
   );
   block.append(detail, el("p", "storage-note", report.storage_note));
   result.append(block);
+}
+
+function trainActions() {
+  const row = el("div", "actions");
+  [["phishing", "Save as phishing"], ["ordinary", "Save as ordinary"]].forEach(([label, title]) => {
+    const button = el("button", "secondary", title);
+    button.type = "button";
+    button.addEventListener("click", () => saveLabel(label, button));
+    row.append(button);
+  });
+  return row;
+}
+
+async function saveLabel(label, button) {
+  button.disabled = true;
+  try {
+    const response = await fetch("/api/train", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ content: content.value, label }),
+    });
+    const data = await readJson(response);
+    const note = result.querySelector(".storage-note");
+    if (!response.ok) {
+      const detail = data && typeof data.detail === "string" ? data.detail : "The label was not saved.";
+      if (note) note.textContent = detail;
+      return;
+    }
+    if (note) {
+      note.textContent = `Saved on this machine (${data.count}). A model can use it only when an API key is set, and it cannot lower the score.`;
+    }
+  } catch {
+    const note = result.querySelector(".storage-note");
+    if (note) note.textContent = "PhishLens isn't reachable. Start it and try again.";
+  } finally {
+    button.disabled = false;
+  }
 }
 
 function renderReport(report, messageSavedNote) {
