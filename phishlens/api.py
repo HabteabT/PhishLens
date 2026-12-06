@@ -13,6 +13,7 @@ from phishlens.labcapture import fictional_capture
 from phishlens.models import AnalysisResult
 from phishlens.network import InvestigationReport, investigate
 from phishlens.pipeline import Pipeline
+from phishlens.training import append_example
 
 
 class AnalyzeRequest(BaseModel):
@@ -23,6 +24,11 @@ class AnalyzeRequest(BaseModel):
 
 class SampleCaptureRequest(BaseModel):
     content: str = Field(default="", max_length=20000)
+
+
+class TrainRequest(BaseModel):
+    content: str = Field(max_length=20000)
+    label: str
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -78,6 +84,19 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             return investigate(blob, content, pipeline, file.filename or "capture")
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.post("/api/train")
+    def train(body: TrainRequest) -> dict:
+        if not active.allow_training:
+            raise HTTPException(
+                status_code=403,
+                detail="Training is off. Set PHISHLENS_ALLOW_TRAINING to save a labeled example.",
+            )
+        try:
+            count = append_example(active.training_path, body.content, body.label.strip().lower())
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        return {"saved": True, "count": count}
 
     @app.post("/api/capture/sample", response_model=InvestigationReport)
     def capture_sample(body: SampleCaptureRequest) -> InvestigationReport:
