@@ -23,6 +23,18 @@ Checks look for a fixed set of clues. A message can be hostile without any of th
 - A reputation service reports whatever the operator connected. A "not listed" answer is not evidence that a link is safe.
 - Storage, when both the operator and the user turn it on, is a local JSONL file. It is not access-controlled beyond the machine and the process.
 
+## Network files
+
+The check page can also read a pcap or pcapng you attach. That reading stays separate from the message score.
+
+- It does not listen to your network, run Wireshark, or open the link.
+- It lists DNS question names, TCP endpoints, unencrypted HTTP Host headers, and TLS server names. It does not decrypt traffic, and it does not keep passwords or page bodies from the file.
+- A name that appears in both the message and the capture is a lead. It is not proof the message caused that traffic, and a missing name is not proof the message is safe.
+- The file is discarded after the request. PhishLens does not save captures and does not take screenshots.
+- DNS over TCP, and packet types other than the ones listed above, can be skipped. The report says how many packets were skipped.
+
+See [network.md](network.md).
+
 ## What PhishLens will not do
 
 It does not send email, click links, log into accounts, or generate phishing content. Optional network calls go to the model or reputation endpoint the operator configured, not to the site in the message.
