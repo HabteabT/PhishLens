@@ -11,6 +11,7 @@ The result is decision support, not proof that a message is safe or malicious. A
 - See which checks ran, which did not apply, and which are turned off.
 - Get practical next steps, such as contacting the sender through a known channel.
 - Add another check, a local blocklist, or an optional model or reputation service.
+- Read a pcap or pcapng from a controlled lab and see which names also appear in the message.
 
 ## Quick start
 
@@ -68,8 +69,9 @@ PhishLens reads the URL, email, or message you paste. That text is the only inpu
 - A submission is stored only when storage is turned on and you opt in for that analysis. The saved row is the full text plus the time, verdict, and score, in `data/analyses.jsonl` on that server. That folder is gitignored.
 - An optional AI review sends the pasted text to the configured model only when an API key is set.
 - An optional reputation check sends extracted links to the configured service only when that service is set. It does not send the rest of the message, and it does not open the links.
+- A network file is read only when you attach a pcap or pcapng on the same page, or when you use the built-in fictional capture. PhishLens does not listen to your network. The file is not saved. DNS names, TCP endpoints, HTTP Host headers, and TLS server names are the fields it keeps. Passwords and encrypted page contents are not. The capture appears in the same result as the message, and it does not change the score.
 
-Details are in [docs/configuration.md](docs/configuration.md).
+Details are in [docs/configuration.md](docs/configuration.md) and [docs/network.md](docs/network.md).
 
 ## How a result is organized
 
@@ -93,8 +95,8 @@ A serious clue is worth 56 points, so one of them reaches Likely phishing. A str
 phishlens/analyzers/   Checks. Add a new one here and register it.
 phishlens/scoring.py   Weights, verdict bands, assessment text.
 phishlens/pipeline.py  Runs the checks and keeps clues separate from the verdict.
-phishlens/web/         The browser interface.
-docs/                  Analysis, limitations, and configuration.
+phishlens/web/         The browser interface. The message and an optional capture share one page.
+docs/                  Analysis, limitations, network files, and configuration.
 ```
 
 ## Configuration

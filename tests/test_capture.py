@@ -78,3 +78,40 @@ def test_a_quiet_message_is_not_declared_safe_when_the_capture_differs(tmp_path)
 def test_other_file_types_are_refused(tmp_path):
     with pytest.raises(ValueError, match="pcap"):
         investigate(b"this is not a capture", "", _pipeline(tmp_path))
+
+
+def test_capture_api_refuses_a_bad_file_and_serves_the_sample(tmp_path):
+    client = TestClient(create_app(Settings(storage_path=tmp_path / "analyses.jsonl")))
+    rejected = client.post(
+        "/api/capture",
+        files={"file": ("notes.txt", b"hello", "text/plain")},
+        data={"content": "https://example.com"},
+    )
+    assert rejected.status_code == 400
+    assert "pcap" in rejected.json()["detail"]
+
+    oversized = client.post(
+        "/api/capture",
+        files={"file": ("big.pcap", b"\x00" * (8 * 1024 * 1024 + 1), "application/octet-stream")},
+    )
+    assert oversized.status_code == 400
+
+    sample = client.post("/api/capture/sample", json={"content": _message("phishing-email")})
+    assert sample.status_code == 200
+    body = sample.json()
+    assert body["stored"] is False
+    assert body["capture"]["fictional"] is True
+    assert "paypa1-secure-login.example" in body["names_in_both"]
+    assert not (tmp_path / "analyses.jsonl").exists()
+
+    page = client.get("/")
+    assert page.status_code == 200
+    assert "Do not open a suspicious link" in page.text
+    assert "network.html" not in page.text
+    script = (PACKAGE_ROOT / "web" / "app.js").read_text(encoding="utf-8")
+    for token in ("innerHTML", "outerHTML", "insertAdjacentHTML", "localStorage", "sessionStorage", "document.write"):
+        assert token not in script
+
+    meta = client.get("/api/meta")
+    assert meta.json()["decrypts_traffic"] is False
+    assert meta.json()["fetches_submitted_urls"] is False
