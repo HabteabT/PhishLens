@@ -19,16 +19,14 @@
           </svg>
           <span>PhishLens</span>
         </a>
-        <p class="tagline">One check. The message score and an optional lab capture stay separate.</p>
       </div>
     </header>
 
     <main class="wrap">
       <div class="layout">
         <form id="composer" class="panel">
-          <p class="kicker">Check</p>
-          <h1>Look before you click or reply.</h1>
-          <p class="lede">Paste a URL, an email, or a message. Add a lab capture only if you have one. PhishLens shows both readings in this result. The score comes only from the message.</p>
+          <h1>Check a message</h1>
+          <p class="lede">Paste a link, email, or message. The score comes only from that text.</p>
 
           <div class="kinds" role="group" aria-label="What are you pasting?">
             <button type="button" data-kind="auto" aria-pressed="true">Auto</button>
@@ -41,10 +39,12 @@
           <textarea id="content" name="content" maxlength="20000" spellcheck="true" autocomplete="off" placeholder="Paste the suspicious text here. Remove any real passwords or payment numbers first."></textarea>
           <p id="count" class="hint">0 / 20000</p>
 
-          <label for="capture">Lab capture, optional</label>
-          <input id="capture" name="capture" type="file" accept=".pcap,.pcapng,.cap,application/vnd.tcpdump.pcap,application/octet-stream">
-          <p id="file-note" class="hint">pcap or pcapng, up to 8 MB. PhishLens does not listen to your network. The file is read for this request and is not saved.</p>
-          <p class="notice">Do not open a suspicious link on your everyday computer just to capture traffic. Use a controlled lab, or the fictional capture.</p>
+          <div class="capture-block">
+            <label for="capture">Lab capture, optional</label>
+            <input id="capture" name="capture" type="file" accept=".pcap,.pcapng,.cap,application/vnd.tcpdump.pcap,application/octet-stream">
+            <p id="file-note" class="hint">pcap or pcapng, up to 8 MB. Read once, then discarded.</p>
+            <p class="notice">Do not open a suspicious link on your everyday computer just to capture traffic. Use a controlled lab, or the fictional capture.</p>
+          </div>
 
           <div class="save-row">
             <label class="check" for="remember">
