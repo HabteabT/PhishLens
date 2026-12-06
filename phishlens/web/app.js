@@ -139,12 +139,8 @@ function render(data) {
     result.append(list);
   }
 
-  result.append(el("h3", null, "What to do next"));
-  const steps = el("ol", "steps");
-  data.next_steps.forEach((step) => steps.append(el("li", null, step)));
-  result.append(steps);
-
-  result.append(el("h3", null, "Sources"));
+  const steps = el("ul", "steps");
+  data.next_steps.slice(0, 3).forEach((step) => steps.append(el("li", null, firstSentence(step))));
   const sources = el("ul", "sources");
   data.sources.forEach((source) => {
     const item = el("li", "source");
@@ -153,10 +149,12 @@ function render(data) {
       el("span", "source-name", source.label),
       el("span", `status status-${source.status}`, STATUS[source.status] || source.status)
     );
-    item.append(top, el("p", "source-detail", source.detail));
+    item.append(top);
     sources.append(item);
   });
-  result.append(sources, el("p", "storage-note", data.storage_note));
+  const notes = el("details", "more");
+  notes.append(el("summary", null, "Checks and next steps"), steps, sources);
+  result.append(notes, el("p", "storage-note", data.storage_note));
 }
 
 function addList(parent, title, rows, emptyText) {
