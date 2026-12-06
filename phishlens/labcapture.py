@@ -90,3 +90,18 @@ def pcap_bytes(frames: list[bytes]) -> bytes:
     for frame in frames:
         output += struct.pack("<IIII", 1, 0, len(frame), len(frame)) + frame
     return output
+
+
+def pcapng_bytes(frames: list[bytes]) -> bytes:
+    def block(block_type: int, body: bytes) -> bytes:
+        padded = body + b"\x00" * ((4 - len(body) % 4) % 4)
+        total = 12 + len(padded)
+        return struct.pack("<II", block_type, total) + padded + struct.pack("<I", total)
+
+    section = struct.pack("<IHHQ", 0x1A2B3C4D, 1, 0, 0xFFFFFFFFFFFFFFFF)
+    interface = struct.pack("<HHI", 1, 0, 65535)
+    output = block(0x0A0D0D0A, section) + block(0x00000001, interface)
+    for frame in frames:
+        body = struct.pack("<IIIII", 0, 0, 0, len(frame), len(frame)) + frame
+        output += block(0x00000006, body)
+    return output
