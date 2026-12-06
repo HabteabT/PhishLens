@@ -65,6 +65,13 @@ function showError(message) {
   );
 }
 
+function firstSentence(text) {
+  const value = String(text || "").trim();
+  const cut = value.indexOf(". ");
+  if (cut === -1) return value;
+  return value.slice(0, cut + 1);
+}
+
 function renderClue(clue) {
   const card = el("article", `clue clue-${clue.severity}`);
   const top = el("div", "clue-top");
@@ -102,13 +109,10 @@ function render(data) {
   );
   row.append(ring, summary);
 
-  const bandLine = `Score bands: Low risk ${data.bands.low}, Suspicious ${data.bands.suspicious}, Likely phishing ${data.bands.likely_phishing}. Higher means more or stronger clues.`;
   result.append(
     row,
-    el("p", "band-line", bandLine),
-    el("p", "disclaimer", data.disclaimer),
     el("h3", null, "Assessment"),
-    el("p", "assessment", data.assessment)
+    el("p", "assessment", firstSentence(data.assessment))
   );
 
   const clues = data.observations.filter((item) => item.kind !== "model");
