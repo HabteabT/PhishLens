@@ -105,3 +105,20 @@ def pcapng_bytes(frames: list[bytes]) -> bytes:
         body = struct.pack("<IIIII", 0, 0, 0, len(frame), len(frame)) + frame
         output += block(0x00000006, body)
     return output
+
+
+def fictional_frames() -> list[bytes]:
+    dns_server = ipv4("192.0.2.10", "192.0.2.53", 17, udp(53000, 53, dns_query("paypa1-secure-login.example")))
+    other_dns = ipv4("192.0.2.10", "192.0.2.53", 17, udp(53001, 53, dns_query("study-group.example")))
+    syn = ipv4("192.0.2.10", "203.0.113.10", 6, tcp(51515, 443, b"", syn=True))
+    hello = ipv4(
+        "192.0.2.10",
+        "203.0.113.10",
+        6,
+        tcp(51515, 443, tls_client_hello("paypa1-secure-login.example")),
+    )
+    return [ethernet(frame) for frame in (dns_server, other_dns, syn, hello)]
+
+
+def fictional_capture() -> bytes:
+    return pcap_bytes(fictional_frames())
