@@ -70,47 +70,11 @@
         <section id="result" class="panel result-panel" aria-live="polite">
           <p class="kicker">Result</p>
           <h2>Nothing analyzed yet</h2>
-          <p class="lede">Paste a link, email, or message. PhishLens lists the clues it can see, then gives a separate assessment. A low-risk result does not mean a message is safe.</p>
+          <p class="lede">The score appears here. A low score is not a certificate of safety.</p>
         </section>
       </div>
 
-      <section id="method" class="method">
-        <p class="kicker">How to read a result</p>
-        <h2>Clues and the assessment are not the same thing.</h2>
-        <div class="method-grid">
-          <article>
-            <h3>Observed clues</h3>
-            <p>These are specific things a check found, such as urgent language, a lookalike domain, a link whose text points somewhere else, or a request for a password or payment. Each clue names the check that found it.</p>
-          </article>
-          <article>
-            <h3>Assessment</h3>
-            <p>The score and the verdict are how PhishLens reads those clues. Low risk is 0-20, Suspicious is 21-55, and Likely phishing is 56-100. A single serious clue can reach Likely phishing. A mild clue on its own stays Low risk.</p>
-          </article>
-          <article>
-            <h3>Sources</h3>
-            <p>Every result lists the checks that ran, the ones that did not apply, and the optional ones that are turned off. Local checks do not open the link. An optional AI or reputation service is used only when an operator configures it.</p>
-          </article>
-        </div>
-      </section>
-
-      <section id="lab" class="method">
-        <p class="kicker">One result</p>
-        <h2>The message and the capture are labeled apart.</h2>
-        <div class="method-grid">
-          <article>
-            <h3>Message</h3>
-            <p>The score, the clues, and the assessment come only from the text you paste. A capture cannot change that score. PhishLens does not open the link.</p>
-          </article>
-          <article>
-            <h3>Capture</h3>
-            <p>An optional pcap or pcapng lists DNS names, TCP connections, HTTP host names, and TLS server names. It is not a phishing verdict, and PhishLens does not listen to your network.</p>
-          </article>
-          <article>
-            <h3>Where they meet</h3>
-            <p>When you include both, the same result shows which names appear in the message and the capture. A shared name is a lead, not proof the message caused the traffic.</p>
-          </article>
-        </div>
-      </section>
+      <p class="bands">Low risk 0-20. Suspicious 21-55. Likely phishing 56-100. A capture does not change the score.</p>
     </main>
 
     <footer class="site-footer">
