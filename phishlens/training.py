@@ -38,3 +38,19 @@ def load_examples(path: Path, limit: int = 8) -> list[dict[str, str]]:
             continue
         rows.append({"label": label, "text": text[:MAX_TEXT]})
     return rows[-limit:]
+
+
+def append_example(path: Path, content: str, label: str) -> int:
+    text = " ".join(content.split())
+    if not text:
+        raise ValueError("Paste a link, email, or message first.")
+    if label not in LABELS:
+        raise ValueError("Label must be phishing or ordinary.")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    kept = []
+    if path.is_file():
+        kept = [row for row in path.read_text(encoding="utf-8").splitlines() if row.strip()]
+    kept.append(json.dumps({"label": label, "text": text[:MAX_TEXT]}, ensure_ascii=False))
+    kept = kept[-MAX_STORED:]
+    path.write_text("\n".join(kept) + "\n", encoding="utf-8")
+    return example_count(path)
