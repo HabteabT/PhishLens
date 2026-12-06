@@ -246,6 +246,40 @@ def test_optional_model_cannot_lower_a_local_result(tmp_path):
     assert comment.source_label == "Optional AI review"
 
 
+def test_saved_labels_reach_the_model_and_cannot_lower_the_score(tmp_path):
+    seen = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen["body"] = json.loads(request.content.decode())
+        return httpx.Response(
+            200,
+            json={"choices": [{"message": {"content": '{"concern":"low","explanation":"No extra clue."}'}}]},
+        )
+
+    training = tmp_path / "training.jsonl"
+    training.write_text(
+        json.dumps({"label": "phishing", "text": "verify your account at paypa1.example"}) + "\n",
+        encoding="utf-8",
+    )
+    settings = Settings(
+        ai_api_key="test-key",
+        ai_base_url="https://models.example/v1",
+        allow_training=True,
+        training_path=training,
+        storage_path=tmp_path / "analyses.jsonl",
+    )
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+    analyzers = [
+        OptionalAIAnalyzer(settings, client=client) if item.id == "optional_ai" else item
+        for item in build_analyzers(settings)
+    ]
+    result = Pipeline(settings, analyzers).analyze("https://paypa1.com/login")
+    message = seen["body"]["messages"][1]["content"]
+    assert "paypa1.example" in message
+    assert result.verdict == "likely_phishing"
+    assert next(item for item in result.observations if item.kind == "model").severity == "info"
+
+
 def test_extra_analyzer_can_be_registered(tmp_path):
     class Marker(BaseAnalyzer):
         id = "marker"
