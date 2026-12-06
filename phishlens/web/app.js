@@ -72,8 +72,13 @@ function renderClue(clue) {
     el("span", "severity", SEVERITY[clue.severity] || clue.severity),
     el("span", "source-pill", clue.source_label)
   );
-  card.append(top, el("h4", null, clue.title), el("p", null, clue.detail));
+  card.append(top, el("h4", null, clue.title));
   if (clue.evidence) card.append(el("p", "evidence", clue.evidence));
+  if (clue.detail) {
+    const more = el("details", "more");
+    more.append(el("summary", null, "Why"), el("p", null, clue.detail));
+    card.append(more);
+  }
   return card;
 }
 
