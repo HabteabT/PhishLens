@@ -62,7 +62,7 @@ python -m pytest
 
 ## What it processes and stores
 
-PhishLens reads the URL, email, or message you paste. That text is the only input.
+PhishLens reads the URL, email, or message you paste. A capture file is a second input, and only when you attach one or use the fictional capture.
 
 - Local checks run on the machine where the app is running. They do not open the link, and they do not contact the site in the message.
 - By default the paste is kept only for that request. It is not written to disk, and the page does not save it in browser storage.
