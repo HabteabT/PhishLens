@@ -59,3 +59,10 @@ def tcp(
         )
         + payload
     )
+
+
+def dns_query(name: str) -> bytes:
+    labels = b"".join(
+        bytes([len(label)]) + label.encode("ascii") for label in name.split(".") if label
+    )
+    return struct.pack("!HHHHHH", 0x1234, 0x0100, 1, 0, 0, 0) + labels + b"\x00" + struct.pack("!HH", 1, 1)
