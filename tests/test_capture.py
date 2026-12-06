@@ -33,3 +33,12 @@ def test_fictional_capture_lines_the_message_up_without_saving(tmp_path):
     assert any(item.started and item.destination.endswith(":443") for item in report.capture.connections)
     assert "not proof" in report.summary.lower() or "does not prove" in report.summary
     assert not (tmp_path / "analyses.jsonl").exists()
+
+
+def test_pcapng_reads_the_same_names(tmp_path):
+    report = investigate(pcapng_bytes(fictional_frames()), "", _pipeline(tmp_path), "lab.pcapng")
+    assert report.capture.file_format == "pcapng"
+    assert report.message is None
+    names = [item.name for item in report.capture.dns_names]
+    assert "paypa1-secure-login.example" in names
+    assert "study-group.example" in names
