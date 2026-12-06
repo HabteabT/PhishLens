@@ -104,6 +104,36 @@ a:hover { color: var(--ink); }
 .tagline { margin: 0; color: var(--muted); flex: 1 1 220px; }
 .text-link { font-weight: 600; text-decoration: none; }
 
+.nav { display: flex; flex-wrap: wrap; gap: 8px; }
+.nav a {
+  color: var(--ink);
+  text-decoration: none;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-weight: 650;
+}
+.nav a[aria-current="page"] {
+  background: var(--ink);
+  color: var(--card);
+  border-color: var(--ink);
+}
+
+.notice {
+  border-left: 3px solid var(--suspicious);
+  padding: 10px 12px;
+  background: color-mix(in srgb, var(--paper) 65%, transparent);
+  border-radius: 0 12px 12px 0;
+}
+
+input[type="file"] {
+  display: block;
+  width: 100%;
+  margin-bottom: 8px;
+  font: inherit;
+  color: var(--ink);
+}
+
 main { padding: 28px 0 12px; }
 
 .layout {
@@ -303,6 +333,12 @@ textarea {
 .status-skipped { color: var(--muted); }
 .status-unavailable { color: var(--phishing); }
 .storage-note { margin-top: 12px; color: var(--muted); }
+
+.reading {
+  margin-top: 22px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
 
 .method { padding: 36px 0 10px; }
 .method-grid {
