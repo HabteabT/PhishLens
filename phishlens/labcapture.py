@@ -83,3 +83,10 @@ def tls_client_hello(server_name: str) -> bytes:
     )
     handshake = b"\x01" + len(hello).to_bytes(3, "big") + hello
     return b"\x16" + struct.pack("!HH", 0x0301, len(handshake)) + handshake
+
+
+def pcap_bytes(frames: list[bytes]) -> bytes:
+    output = struct.pack("<IHHIIII", 0xA1B2C3D4, 2, 4, 0, 0, 65535, 1)
+    for frame in frames:
+        output += struct.pack("<IIII", 1, 0, len(frame), len(frame)) + frame
+    return output
