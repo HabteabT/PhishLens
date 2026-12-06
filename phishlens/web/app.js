@@ -10,6 +10,9 @@ const submit = document.querySelector("#submit");
 const sampleButton = document.querySelector("#sample");
 const fileInput = document.querySelector("#capture");
 const fileNote = document.querySelector("#file-note");
+const checks = document.querySelector("#checks");
+const FILE_HINT = "pcap or pcapng, up to 8 MB. Read once, then discarded.";
+let metaState = { training_enabled: false };
 const kindButtons = Array.from(document.querySelectorAll("[data-kind]"));
 
 let inputKind = "auto";
@@ -354,7 +357,7 @@ content.addEventListener("keydown", (event) => {
 document.querySelector("#clear").addEventListener("click", () => {
   content.value = "";
   fileInput.value = "";
-  fileNote.textContent = "pcap or pcapng, up to 8 MB. PhishLens does not listen to your network. The file is read for this request and is not saved.";
+  fileNote.textContent = FILE_HINT;
   updateCount();
   content.focus();
 });
@@ -365,7 +368,7 @@ fileInput.addEventListener("change", () => {
   const file = fileInput.files && fileInput.files[0];
   fileNote.textContent = file
     ? `${file.name} · ${file.size} bytes. It will be read for this request and not saved.`
-    : "pcap or pcapng, up to 8 MB. PhishLens does not listen to your network. The file is read for this request and is not saved.";
+    : FILE_HINT;
 });
 
 form.addEventListener("submit", (event) => {
@@ -377,6 +380,11 @@ async function loadMeta() {
   try {
     const response = await fetch("/api/meta");
     const meta = await response.json();
+    metaState = meta;
+    const model = meta.ai_configured ? `Model ${meta.ai_model}` : "Model off";
+    const reputation = meta.threat_intel_configured ? "Reputation on" : "Reputation off";
+    const labels = meta.training_enabled ? `${meta.training_examples} saved labels` : "Labels off";
+    checks.textContent = `${model} · ${reputation} · ${labels}`;
     if (!meta.storage_enabled) {
       remember.disabled = true;
       remember.checked = false;
@@ -386,11 +394,9 @@ async function loadMeta() {
       rememberHelp.textContent = "Saves the full message on this server, and only if you check this.";
     }
     if (meta.ai_configured || meta.threat_intel_configured) {
-      privacy.textContent =
-        "An optional service is configured. An AI review receives the text you submit. A reputation check receives extracted links. PhishLens still does not open those links.";
+      privacy.textContent = "A configured service receives this text or its links. Links are still not opened. A model can raise the score and cannot lower it.";
     } else {
-      privacy.textContent =
-        "Analysis stays on this machine. Links are not opened, and nothing is saved unless saving is turned on and you opt in.";
+      privacy.textContent = "Stays on this machine. Links are not opened.";
     }
   } catch {
     privacy.textContent = "PhishLens isn't reachable. Start it and try again.";
