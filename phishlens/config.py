@@ -61,6 +61,8 @@ class Settings:
     threat_intel_url: str = ""
     threat_intel_api_key: str = ""
     blocklist_path: Path = field(default_factory=lambda: REPO_ROOT / "data" / "blocklist.txt")
+    allow_training: bool = False
+    training_path: Path = field(default_factory=lambda: REPO_ROOT / "data" / "training.jsonl")
     web_dir: Path = field(default_factory=lambda: PACKAGE_ROOT / "web")
 
 
@@ -83,6 +85,8 @@ def load_settings() -> Settings:
         threat_intel_url=os.environ.get("PHISHLENS_THREAT_INTEL_URL", "").strip(),
         threat_intel_api_key=os.environ.get("PHISHLENS_THREAT_INTEL_API_KEY", "").strip(),
         blocklist_path=_path("PHISHLENS_BLOCKLIST_PATH", REPO_ROOT / "data" / "blocklist.txt"),
+        allow_training=_flag("PHISHLENS_ALLOW_TRAINING", False),
+        training_path=_path("PHISHLENS_TRAINING_PATH", REPO_ROOT / "data" / "training.jsonl"),
         web_dir=PACKAGE_ROOT / "web",
     )
 
