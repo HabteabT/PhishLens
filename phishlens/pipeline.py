@@ -35,7 +35,7 @@ class Pipeline:
             blocklist_on = bool(domains)
         return {
             "name": "PhishLens",
-            "version": "0.1.0",
+            "version": "0.2.0",
             "storage_enabled": self.settings.allow_storage,
             "ai_configured": bool(self.settings.ai_api_key),
             "ai_model": self.settings.ai_model if self.settings.ai_api_key else None,
@@ -44,6 +44,8 @@ class Pipeline:
             ),
             "blocklist_configured": blocklist_on,
             "fetches_submitted_urls": False,
+            "decrypts_traffic": False,
+            "capture_max_bytes": 8 * 1024 * 1024,
             "bands": bands(),
             "disclaimer": DISCLAIMER,
             "analyzers": [
