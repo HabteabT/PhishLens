@@ -61,3 +61,15 @@ def test_http_host_is_kept_and_the_password_is_not(tmp_path):
     assert report.capture.http_hosts[0].name == "evil.example"
     assert "evil.example" in report.names_in_both
     assert "super-secret-value" not in report.model_dump_json()
+
+
+def test_a_quiet_message_is_not_declared_safe_when_the_capture_differs(tmp_path):
+    report = investigate(
+        fictional_capture(),
+        _message("ordinary-note"),
+        _pipeline(tmp_path),
+    )
+    assert report.names_in_both == []
+    assert report.message is not None
+    assert report.message.verdict == "low"
+    assert "does not mean the message is safe" in report.summary
