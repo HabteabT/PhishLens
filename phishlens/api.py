@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from phishlens import __version__
 from phishlens.config import Settings, configure_logging, load_settings
 from phishlens.examples import EXAMPLES
 from phishlens.models import AnalysisResult
+from phishlens.network import InvestigationReport, investigate
 from phishlens.pipeline import Pipeline
 
 
@@ -24,8 +26,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     pipeline = Pipeline(active)
     app = FastAPI(
         title="PhishLens",
-        version="0.1.0",
-        description="Decision-support checks for suspicious links, emails, and messages.",
+        version=__version__,
+        description="Decision-support checks for suspicious links, emails, messages, and lab captures.",
     )
 
     @app.middleware("http")
@@ -58,6 +60,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             raise HTTPException(status_code=400, detail="Choose auto, link, email, or message.")
         try:
             return pipeline.analyze(body.content, body.input_kind, body.remember)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.post("/api/capture", response_model=InvestigationReport)
+    async def capture(
+        file: UploadFile = File(...),
+        content: str = Form(""),
+    ) -> InvestigationReport:
+        blob = await file.read(8 * 1024 * 1024 + 1)
+        try:
+            return investigate(blob, content, pipeline, file.filename or "capture")
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
