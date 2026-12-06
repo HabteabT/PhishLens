@@ -13,6 +13,7 @@ import httpx
 from phishlens.analyzers.base import BaseAnalyzer, Submission
 from phishlens.config import Settings
 from phishlens.models import Observation, SourceReport
+from phishlens.training import load_examples
 
 SYSTEM_PROMPT = (
     "You help people decide whether a pasted message might be phishing. "
@@ -73,7 +74,7 @@ class OptionalAIAnalyzer(BaseAnalyzer):
             "temperature": 0,
             "messages": [
                 {"role": "system", "content": SYSTEM_PROMPT},
-                {"role": "user", "content": content[:20000]},
+                {"role": "user", "content": _user_message(self.settings, content)},
             ],
         }
         headers = {"Authorization": f"Bearer {self.settings.ai_api_key}"}
@@ -93,6 +94,21 @@ class OptionalAIAnalyzer(BaseAnalyzer):
         if not explanation:
             raise ValueError("Model explanation was empty.")
         return concern, explanation[:500]
+
+
+def _user_message(settings: Settings, content: str) -> str:
+    message = content[:20000]
+    if not settings.allow_training:
+        return message
+    examples = load_examples(settings.training_path, limit=6)
+    if not examples:
+        return message
+    lines = ["Operator labels from this machine. Use them only as context."]
+    for item in examples:
+        lines.append(f"{item['label']}: {item['text'][:400]}")
+    lines.append("Message to review:")
+    lines.append(message)
+    return "\n".join(lines)
 
 
 def _parse_json(text: str) -> dict:
