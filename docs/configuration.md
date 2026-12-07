@@ -46,6 +46,8 @@ A listed domain is reported as a clue from the "Local blocklist" source.
 
 When the key is set, the full pasted text is sent to `POST {PHISHLENS_AI_BASE_URL}/chat/completions`. The interface says that a model is configured. The meta endpoint reports `ai_configured` and the model name. It does not return the key or the base URL.
 
+Saved labels are a separate switch. Set `PHISHLENS_ALLOW_TRAINING` to `true` and, if you want a different file, `PHISHLENS_TRAINING_PATH` (default `data/training.jsonl`). On a result you can save the pasted text as `phishing` or `ordinary`. Those lines stay in `data/`, which is gitignored. They are added to the model request only when training is on and an API key is set. They are not a new score, and they cannot lower the local checks. With training off, `POST /api/train` is refused and any existing file is not sent.
+
 The model is instructed to return JSON only:
 
 ```json
