@@ -1,6 +1,7 @@
 import json
 
 import httpx
+from fastapi.testclient import TestClient
 
 from phishlens.analyzers import build_analyzers
 from phishlens.analyzers.base import BaseAnalyzer
@@ -278,6 +279,29 @@ def test_saved_labels_reach_the_model_and_cannot_lower_the_score(tmp_path):
     assert "paypa1.example" in message
     assert result.verdict == "likely_phishing"
     assert next(item for item in result.observations if item.kind == "model").severity == "info"
+
+
+def test_training_stays_off_until_the_operator_allows_it(tmp_path):
+    from phishlens.api import create_app
+
+    path = tmp_path / "training.jsonl"
+    off = TestClient(
+        create_app(Settings(allow_training=False, training_path=path, storage_path=tmp_path / "off.jsonl"))
+    )
+    refused = off.post("/api/train", json={"content": "verify now", "label": "phishing"})
+    assert refused.status_code == 403
+    assert not path.exists()
+    assert off.get("/api/meta").json()["training_enabled"] is False
+
+    on = TestClient(
+        create_app(Settings(allow_training=True, training_path=path, storage_path=tmp_path / "on.jsonl"))
+    )
+    saved = on.post("/api/train", json={"content": "verify now", "label": "phishing"})
+    assert saved.status_code == 200
+    assert saved.json()["saved"] is True
+    meta = on.get("/api/meta").json()
+    assert meta["training_examples"] == 1
+    assert "verify now" not in on.get("/api/meta").text
 
 
 def test_extra_analyzer_can_be_registered(tmp_path):
