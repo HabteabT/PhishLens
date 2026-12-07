@@ -8,6 +8,13 @@ services:
     environment:
       PHISHLENS_HOST: 0.0.0.0
       PHISHLENS_PORT: "8000"
+      PHISHLENS_AI_API_KEY: ${PHISHLENS_AI_API_KEY:-}
+      PHISHLENS_AI_BASE_URL: ${PHISHLENS_AI_BASE_URL:-https://api.openai.com/v1}
+      PHISHLENS_AI_MODEL: ${PHISHLENS_AI_MODEL:-gpt-4o-mini}
+      PHISHLENS_THREAT_INTEL_URL: ${PHISHLENS_THREAT_INTEL_URL:-}
+      PHISHLENS_THREAT_INTEL_API_KEY: ${PHISHLENS_THREAT_INTEL_API_KEY:-}
+      PHISHLENS_ALLOW_TRAINING: ${PHISHLENS_ALLOW_TRAINING:-}
+      PHISHLENS_ALLOW_STORAGE: ${PHISHLENS_ALLOW_STORAGE:-}
     volumes:
       # Optional saved analyses stay on your machine, in the gitignored data folder.
       - ./data:/app/data
