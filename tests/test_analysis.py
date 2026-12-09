@@ -73,6 +73,19 @@ def test_short_link_is_suspicious_and_is_not_opened(tmp_path):
     assert result.score == SEVERITY_WEIGHTS["medium"]
     source = next(item for item in result.sources if item.id == "url_signals")
     assert "None were opened" in source.detail
+    assert any("bit.ly is a shortener" in fact for fact in result.facts)
+    assert any("No link in this paste was opened" in fact for fact in result.facts)
+    assert any("1 strong clue adds 24" in fact for fact in result.facts)
+
+
+def test_email_reading_does_not_claim_mail_authentication(tmp_path):
+    checker, _settings = pipeline(tmp_path)
+    sample = next(item for item in EXAMPLES if item["id"] == "phishing-email")
+    result = checker.analyze(sample["content"])
+    assert result.verdict == "likely_phishing"
+    joined = " ".join(result.facts)
+    assert "paypa1-secure-login.example" in joined
+    assert "SPF, DKIM, and DMARC were not queried" in joined
 
 
 def test_official_signin_page_stays_low_risk(tmp_path):

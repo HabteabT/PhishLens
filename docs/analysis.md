@@ -8,7 +8,7 @@ Each analysis does three different jobs:
 2. The scorer turns those severities into a **score** and a **verdict**. That text is the assessment. It is stored separately from the observations.
 3. Every registered check returns a **source report**, including checks that were skipped or turned off.
 
-The browser shows those three pieces in separate sections.
+The browser shows those three pieces in separate sections. It also shows a reading: the host, whether a short link was expanded, and whether mail authentication was queried. The reading does not add or remove points.
 
 ## Score
 
