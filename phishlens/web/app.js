@@ -84,9 +84,13 @@ function renderClue(clue) {
   );
   card.append(top, el("h4", null, clue.title));
   if (clue.evidence) card.append(el("p", "evidence", clue.evidence));
-  if (clue.detail) {
+  const detail = String(clue.detail || "").trim();
+  if (detail && detail.length <= 220) {
+    card.append(el("p", null, detail));
+  } else if (detail) {
+    card.append(el("p", null, firstSentence(detail)));
     const more = el("details", "more");
-    more.append(el("summary", null, "Why"), el("p", null, clue.detail));
+    more.append(el("summary", null, "Why"), el("p", null, detail));
     card.append(more);
   }
   return card;
@@ -117,6 +121,11 @@ function render(data) {
     el("h3", null, "Assessment"),
     el("p", "assessment", firstSentence(data.assessment))
   );
+  if (Array.isArray(data.facts) && data.facts.length) {
+    const facts = el("ul", "facts");
+    data.facts.forEach((fact) => facts.append(el("li", null, fact)));
+    result.append(el("h3", null, "Reading"), facts);
+  }
 
   const clues = data.observations.filter((item) => item.kind !== "model");
   const comments = data.observations.filter((item) => item.kind === "model");
@@ -155,8 +164,9 @@ function render(data) {
     item.append(top);
     sources.append(item);
   });
+  result.append(el("h3", null, "Checks"), sources);
   const notes = el("details", "more");
-  notes.append(el("summary", null, "Checks and next steps"), steps, sources);
+  notes.append(el("summary", null, "What to do next"), steps);
   result.append(notes, el("p", "storage-note", data.storage_note));
   if (metaState.training_enabled) result.append(trainActions());
 }

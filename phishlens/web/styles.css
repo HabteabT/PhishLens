@@ -333,7 +333,8 @@ textarea {
   overflow-wrap: anywhere;
 }
 
-.steps { margin: 0; padding-left: 1.2rem; }
+.facts, .steps { margin: 0; padding-left: 1.2rem; }
+.facts li { margin: 0 0 0.35rem; }
 .steps li { margin: 0 0 0.45rem; }
 
 .sources { list-style: none; margin: 0; padding: 0; }
