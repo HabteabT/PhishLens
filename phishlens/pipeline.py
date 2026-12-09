@@ -18,6 +18,7 @@ from phishlens.scoring import (
     score_observations,
     verdict_for,
 )
+from phishlens.reading import reading_facts
 from phishlens.storage import AnalysisStore, storage_note
 from phishlens.training import example_count
 
@@ -88,6 +89,7 @@ class Pipeline:
             bands=bands(),
             assessment=build_assessment(verdict, ordered),
             observations=ordered,
+            facts=reading_facts(submission, ordered),
             next_steps=next_steps(verdict),
             sources=sources,
             disclaimer=DISCLAIMER,

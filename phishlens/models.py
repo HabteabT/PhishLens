@@ -38,6 +38,7 @@ class AnalysisResult(BaseModel):
     bands: dict[str, str]
     assessment: str
     observations: list[Observation]
+    facts: list[str] = Field(default_factory=list)
     next_steps: list[str]
     sources: list[SourceReport]
     disclaimer: str
