@@ -102,7 +102,14 @@ function render(data) {
 
   const row = el("div", "verdict-row");
   const ring = el("div", "ring");
-  ring.style.setProperty("--p", String(data.score));
+  ring.style.setProperty("--p", "0");
+  const score = String(data.score);
+  const paintScore = () => ring.style.setProperty("--p", score);
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    paintScore();
+  } else {
+    requestAnimationFrame(() => requestAnimationFrame(paintScore));
+  }
   const hole = el("div", "ring-hole");
   hole.append(el("span", "ring-value", String(data.score)), el("span", "ring-caption", "of 100"));
   ring.append(hole);

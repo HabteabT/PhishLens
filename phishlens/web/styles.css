@@ -40,11 +40,18 @@
 
 * { box-sizing: border-box; }
 
+@property --p {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
 body {
   margin: 0;
   min-height: 100vh;
   background:
-    linear-gradient(180deg, color-mix(in srgb, var(--copper) 12%, var(--paper)), var(--paper) 280px);
+    radial-gradient(880px 420px at 8% -8%, color-mix(in srgb, var(--copper) 22%, transparent), transparent 68%),
+    var(--paper);
   color: var(--ink);
   font-family: var(--sans);
   font-size: 1.02rem;
@@ -148,7 +155,7 @@ main { padding: 28px 0 12px; }
 .panel {
   background: var(--card);
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 16px;
   padding: 28px;
   box-shadow: var(--shadow);
   min-width: 0;
@@ -176,12 +183,18 @@ main { padding: 28px 0 12px; }
 .secondary,
 .example {
   border: 1px solid var(--line);
-  background: transparent;
+  background: color-mix(in srgb, var(--paper) 45%, var(--card));
   color: var(--ink);
-  border-radius: 8px;
+  border-radius: 999px;
   padding: 8px 14px;
   font: inherit;
   cursor: pointer;
+}
+
+.example:hover,
+.secondary:hover,
+.kinds button:hover {
+  border-color: var(--copper);
 }
 
 .kinds button[aria-pressed="true"] {
@@ -197,12 +210,16 @@ textarea {
   min-height: 220px;
   resize: vertical;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 12px;
   background: color-mix(in srgb, var(--paper) 55%, var(--card));
   color: var(--ink);
   font: inherit;
   line-height: 1.45;
   padding: 14px;
+}
+
+textarea:focus {
+  border-color: var(--copper);
 }
 
 .capture-block {
@@ -229,12 +246,12 @@ textarea {
 .primary {
   flex: 1 1 180px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 999px;
   background: var(--ink);
   color: var(--card);
   font: inherit;
   font-weight: 700;
-  padding: 12px 18px;
+  padding: 13px 20px;
   cursor: pointer;
 }
 
@@ -247,6 +264,7 @@ textarea {
 .samples { margin-top: 22px; padding-top: 8px; border-top: 1px solid var(--line); }
 .example-row { display: flex; flex-wrap: wrap; gap: 8px; }
 
+.result-panel { border-top: 4px solid var(--tone); }
 .result-panel[data-verdict="low"] { --tone: var(--low); }
 .result-panel[data-verdict="suspicious"] { --tone: var(--suspicious); }
 .result-panel[data-verdict="likely_phishing"] { --tone: var(--phishing); }
@@ -259,13 +277,14 @@ textarea {
 }
 
 .ring {
-  width: 124px;
-  height: 124px;
+  width: 132px;
+  height: 132px;
   border-radius: 50%;
   display: grid;
   place-items: center;
   background: conic-gradient(var(--tone) calc(var(--p) * 1%), var(--track) 0);
   flex: 0 0 auto;
+  transition: --p 0.7s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .ring-hole {
@@ -399,14 +418,41 @@ input:focus-visible {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .primary, .secondary, .example, .kinds button { transition: none; }
+  .primary, .secondary, .example, .kinds button, .ring { transition: none; }
 }
 
 .bands {
-  margin: 18px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 22px 0 0;
   color: var(--muted);
   font-size: 0.92rem;
 }
+
+.band, .band-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--card);
+  border: 1px solid var(--line);
+}
+
+.band::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--swatch);
+}
+
+.band-low { --swatch: var(--low); color: var(--ink); }
+.band-suspicious { --swatch: var(--suspicious); color: var(--ink); }
+.band-phishing { --swatch: var(--phishing); color: var(--ink); }
 
 .more { margin-top: 8px; }
 .more summary {
@@ -415,6 +461,13 @@ input:focus-visible {
   font-size: 0.92rem;
 }
 .more p, .more .steps { margin-top: 8px; }
+.more .steps {
+  margin-bottom: 0;
+  padding-left: 1.2rem;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+.more .steps li + li { margin-top: 4px; }
 
 .clue p, .assessment, .lede, .source-detail, .disclaimer {
   overflow-wrap: anywhere;

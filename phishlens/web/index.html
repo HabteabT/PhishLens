@@ -7,7 +7,7 @@
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'self'; form-action 'self'">
     <title>PhishLens</title>
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="styles.css?v=20261214">
   </head>
   <body>
     <header class="site-header">
@@ -19,6 +19,7 @@
           </svg>
           <span>PhishLens</span>
         </a>
+        <p class="tagline">A score before you click.</p>
       </div>
     </header>
 
@@ -77,13 +78,23 @@
         </form>
 
         <section id="result" class="panel result-panel" aria-live="polite">
-          <p class="kicker">Result</p>
-          <h2>Nothing analyzed yet</h2>
-          <p class="lede">The score appears here. A low score is not a certificate of safety.</p>
+          <div class="verdict-row">
+            <div class="ring" style="--p: 0">
+              <div class="ring-hole">
+                <span class="ring-value">—</span>
+                <span class="ring-caption">of 100</span>
+              </div>
+            </div>
+            <div class="verdict-copy">
+              <p class="kicker">Result</p>
+              <h2>Nothing analyzed yet</h2>
+              <p class="lede">The score appears here. A low score is not a certificate of safety.</p>
+            </div>
+          </div>
         </section>
       </div>
 
-      <p class="bands">Low risk 0-20. Suspicious 21-55. Likely phishing 56-100. A capture does not change the score.</p>
+      <p class="bands"><span class="band band-low">Low risk 0-20.</span> <span class="band band-suspicious">Suspicious 21-55.</span> <span class="band band-phishing">Likely phishing 56-100.</span> <span class="band-note">A capture does not change the score.</span></p>
     </main>
 
     <footer class="site-footer">
@@ -92,6 +103,6 @@
         <p class="hint">MIT License. Open source decision support, not a mail filter and not a promise.</p>
       </div>
     </footer>
-    <script src="app.js"></script>
+    <script src="app.js?v=20261214b"></script>
   </body>
 </html>
