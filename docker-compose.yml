@@ -1,6 +1,7 @@
 services:
   phishlens:
     build: .
+    restart: unless-stopped
     ports:
       # Published only on this computer. The app listens on every interface inside the container.
       # Set PHISHLENS_PUBLISH_PORT if 8000 is already in use.

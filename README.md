@@ -18,19 +18,10 @@ The result is decision support, not proof that a message is safe or malicious. A
 Docker is the simplest way to run PhishLens. From the project folder:
 
 ```powershell
-docker compose up --build
+.\start.ps1
 ```
 
-Leave that window open, then open [http://127.0.0.1:8000](http://127.0.0.1:8000). Press Ctrl+C to stop it, or run `docker compose down` in another terminal.
-
-If port 8000 is already taken, pick another one:
-
-```powershell
-$env:PHISHLENS_PUBLISH_PORT = "8010"
-docker compose up --build
-```
-
-Then open [http://127.0.0.1:8010](http://127.0.0.1:8010).
+The script starts PhishLens in the background and prints the address, usually [http://127.0.0.1:8000](http://127.0.0.1:8000). If that port is already taken, it uses the next free port and prints that address instead. Closing the window does not stop the app. Run `docker compose down` when you want it to stop.
 
 The page is published only on your own computer. Inside the container the app listens on all interfaces so Docker can forward that port.
 
