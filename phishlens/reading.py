@@ -62,6 +62,7 @@ def _link_fact(raw: str, scheme: str, host: str) -> str:
 
 def _score_fact(observations: list[Observation]) -> str:
     parts: list[str] = []
+    raw = 0
     for severity in ("high", "medium", "low"):
         count = sum(1 for item in observations if item.kind == "clue" and item.severity == severity)
         if not count:
@@ -69,7 +70,12 @@ def _score_fact(observations: list[Observation]) -> str:
         word = _NAMES[severity]
         noun = "clue" if count == 1 else "clues"
         verb = "adds" if count == 1 else "add"
-        parts.append(f"{count} {word} {noun} {verb} {count * _WEIGHTS[severity]}")
+        weight = count * _WEIGHTS[severity]
+        raw += weight
+        parts.append(f"{count} {word} {noun} {verb} {weight}")
     if not parts:
         return "No clue added points. A low score is not a certificate of safety."
-    return f"{', '.join(parts)}. Points are only added."
+    sentence = f"{', '.join(parts)}. Points are only added."
+    if raw > 100:
+        sentence += " The score stops at 100."
+    return sentence

@@ -86,6 +86,7 @@ def test_email_reading_does_not_claim_mail_authentication(tmp_path):
     joined = " ".join(result.facts)
     assert "paypa1-secure-login.example" in joined
     assert "SPF, DKIM, and DMARC were not queried" in joined
+    assert "The score stops at 100." in joined
 
 
 def test_official_signin_page_stays_low_risk(tmp_path):
