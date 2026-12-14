@@ -63,6 +63,8 @@ class Settings:
     blocklist_path: Path = field(default_factory=lambda: REPO_ROOT / "data" / "blocklist.txt")
     allow_training: bool = False
     training_path: Path = field(default_factory=lambda: REPO_ROOT / "data" / "training.jsonl")
+    allow_lookups: bool = False
+    urlhaus_auth_key: str = ""
     web_dir: Path = field(default_factory=lambda: PACKAGE_ROOT / "web")
 
 
@@ -87,6 +89,8 @@ def load_settings() -> Settings:
         blocklist_path=_path("PHISHLENS_BLOCKLIST_PATH", REPO_ROOT / "data" / "blocklist.txt"),
         allow_training=_flag("PHISHLENS_ALLOW_TRAINING", False),
         training_path=_path("PHISHLENS_TRAINING_PATH", REPO_ROOT / "data" / "training.jsonl"),
+        allow_lookups=_flag("PHISHLENS_ALLOW_LOOKUPS", True),
+        urlhaus_auth_key=os.environ.get("PHISHLENS_URLHAUS_AUTH_KEY", "").strip(),
         web_dir=PACKAGE_ROOT / "web",
     )
 

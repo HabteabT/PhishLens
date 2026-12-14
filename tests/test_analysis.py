@@ -1,4 +1,5 @@
 import json
+from datetime import datetime, timedelta, timezone
 
 import httpx
 from fastapi.testclient import TestClient
@@ -336,3 +337,89 @@ def test_extra_analyzer_can_be_registered(tmp_path):
     result = Pipeline(Settings(), [Marker()]).analyze("Hello from the study group.")
     assert result.sources[0].id == "marker"
     assert result.verdict == "low"
+
+
+def _lookup_client(rdap_status, rdap_body, list_status=200, list_body=None):
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.host == "rdap.org":
+            assert request.url.path.startswith("/domain/")
+            assert "club-notes" not in request.url.path
+            return httpx.Response(rdap_status, json=rdap_body)
+        assert request.url.host == "urlhaus-api.abuse.ch"
+        assert request.headers["Auth-Key"] == "list-key"
+        assert b"host=" in request.content
+        assert b"http" not in request.content
+        return httpx.Response(list_status, json=list_body or {"query_status": "no_results"})
+
+    return httpx.Client(transport=httpx.MockTransport(handler))
+
+
+def test_registration_lookup_can_raise_the_score_and_cannot_lower_it(tmp_path):
+    young = (datetime.now(timezone.utc) - timedelta(days=3)).strftime("%Y-%m-%dT00:00:00Z")
+    settings = Settings(
+        allow_lookups=True,
+        urlhaus_auth_key="list-key",
+        storage_path=tmp_path / "analyses.jsonl",
+    )
+    client = _lookup_client(200, {"events": [{"eventAction": "registration", "eventDate": young}]})
+    analyzers = [
+        type(item)(settings, client=client) if item.id == "public_lookup" else item
+        for item in build_analyzers(settings)
+    ]
+    raised = Pipeline(settings, analyzers).analyze("https://new-shop.net/login")
+    assert any(item.id == "new-domain-new-shop-net" for item in raised.observations)
+    assert raised.score >= SEVERITY_WEIGHTS["medium"]
+
+    client = _lookup_client(
+        200,
+        {"events": [{"eventAction": "registration", "eventDate": "1999-03-04T00:00:00Z"}]},
+        list_body={"query_status": "ok"},
+    )
+    analyzers = [
+        type(item)(settings, client=client) if item.id == "public_lookup" else item
+        for item in build_analyzers(settings)
+    ]
+    listed = Pipeline(settings, analyzers).analyze("https://notes.net/class")
+    assert any(item.severity == "high" and item.source_id == "public_lookup" for item in listed.observations)
+    assert listed.verdict == "likely_phishing"
+    assert any(item.title == "Registered on 4 March 1999" for item in listed.observations)
+
+    missing = _lookup_client(404, {"errorCode": 404})
+    analyzers = [
+        type(item)(settings, client=missing) if item.id == "public_lookup" else item
+        for item in build_analyzers(settings)
+    ]
+    unknown = Pipeline(settings, analyzers).analyze("https://missing.net/page")
+    assert any(item.id == "unregistered-missing-net" for item in unknown.observations)
+    assert unknown.score < SEVERITY_WEIGHTS["high"]
+
+    quiet = Settings(storage_path=tmp_path / "off.jsonl")
+    assert quiet.allow_lookups is False
+    skipped = Pipeline(quiet).analyze("https://notes.net/class")
+    source = next(item for item in skipped.sources if item.id == "public_lookup")
+    assert source.status == "not_configured"
+    assert skipped.verdict == "low"
+
+    fictional = Pipeline(settings, analyzers).analyze("https://paypa1-secure-login.example/verify")
+    fictional_source = next(item for item in fictional.sources if item.id == "public_lookup")
+    assert fictional_source.status == "skipped"
+
+
+def test_meta_does_not_reveal_the_list_key(tmp_path):
+    from phishlens.api import create_app
+
+    client = TestClient(
+        create_app(
+            Settings(
+                allow_lookups=True,
+                urlhaus_auth_key="list-key",
+                storage_path=tmp_path / "analyses.jsonl",
+            )
+        )
+    )
+    meta = client.get("/api/meta")
+    body = meta.json()
+    assert body["lookups_enabled"] is True
+    assert body["urlhaus_configured"] is True
+    assert body["fetches_submitted_urls"] is False
+    assert "list-key" not in meta.text

@@ -47,6 +47,8 @@ class Pipeline:
             "blocklist_configured": blocklist_on,
             "training_enabled": self.settings.allow_training,
             "training_examples": example_count(self.settings.training_path) if self.settings.allow_training else 0,
+            "lookups_enabled": self.settings.allow_lookups,
+            "urlhaus_configured": bool(self.settings.urlhaus_auth_key),
             "fetches_submitted_urls": False,
             "decrypts_traffic": False,
             "capture_max_bytes": 8 * 1024 * 1024,

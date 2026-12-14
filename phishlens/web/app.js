@@ -209,7 +209,7 @@ function appendCapture(report) {
     capture.connections.map((item) => {
       const start = item.started ? "connection start" : "later packets";
       const packets = item.packets === 1 ? "1 packet" : `${item.packets} packets`;
-      return `${item.source} â†’ ${item.destination} Â· ${packets} Â· ${start}`;
+      return `${item.source} → ${item.destination} · ${packets} · ${start}`;
     })
   );
   addList(body, "What the capture does not show", capture.limitations);
@@ -301,7 +301,7 @@ function begin() {
   busy = true;
   submit.disabled = true;
   sampleButton.disabled = true;
-  submit.textContent = "Analyzingâ€¦";
+  submit.textContent = "Analyzing…";
   result.setAttribute("aria-busy", "true");
 }
 
@@ -435,7 +435,7 @@ sampleButton.addEventListener("click", useFictionalCapture);
 fileInput.addEventListener("change", () => {
   const file = fileInput.files && fileInput.files[0];
   fileNote.textContent = file
-    ? `${file.name} Â· ${file.size} bytes. It will be read for this request and not saved.`
+    ? `${file.name} · ${file.size} bytes. It will be read for this request and not saved.`
     : FILE_HINT;
 });
 
@@ -451,8 +451,10 @@ async function loadMeta() {
     metaState = meta;
     const model = meta.ai_configured ? `Model ${meta.ai_model}` : "Model off";
     const reputation = meta.threat_intel_configured ? "Reputation on" : "Reputation off";
+    const registration = meta.lookups_enabled ? "Registration on" : "Registration off";
+    const list = meta.urlhaus_configured ? "List on" : "List off";
     const labels = meta.training_enabled ? `${meta.training_examples} saved labels` : "Labels off";
-    checks.textContent = `${model} Â· ${reputation} Â· ${labels}`;
+    checks.textContent = `${model} · ${reputation} · ${registration} · ${list} · ${labels}`;
     if (!meta.storage_enabled) {
       remember.disabled = true;
       remember.checked = false;
@@ -462,7 +464,9 @@ async function loadMeta() {
       rememberHelp.textContent = "Saves the full message on this server, and only if you check this.";
     }
     if (meta.ai_configured || meta.threat_intel_configured) {
-      privacy.textContent = "A configured service receives this text or its links. Links are still not opened. A model can raise the score and cannot lower it.";
+      privacy.textContent = "A configured service receives this text or its links. Links are still not opened. Extra checks can raise the score and cannot lower it.";
+    } else if (meta.lookups_enabled || meta.urlhaus_configured) {
+      privacy.textContent = "The link is not opened. Registration lookup sends only the domain name. A list is queried only when a key is set. These checks can raise the score and cannot lower it.";
     } else {
       privacy.textContent = "Stays on this machine. Links are not opened.";
     }

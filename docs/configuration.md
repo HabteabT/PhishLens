@@ -58,6 +58,17 @@ The model is instructed to return JSON only:
 
 Do not enable HTTP client debug logs while a key is set. Those logs can print the `Authorization` header. PhishLens turns `httpx` logging down to warnings.
 
+## Registration and list
+
+| Variable | Default in the running app | Purpose |
+| --- | --- | --- |
+| `PHISHLENS_ALLOW_LOOKUPS` | on | Send up to three domain names to the public registration service |
+| `PHISHLENS_URLHAUS_AUTH_KEY` | empty | Optional free key from [auth.abuse.ch](https://auth.abuse.ch/) |
+
+The registration request uses the domain name only, for example `example.com`. The path and the rest of the message stay on this machine, and the link is not opened. A domain registered within 30 days adds a strong clue. An older registration is shown as a note and cannot lower the score. Set `PHISHLENS_ALLOW_LOOKUPS` to `false` to keep the check local.
+
+The list is queried only when the URLhaus key is set. A hit adds a serious clue. A miss adds nothing.
+
 ## Reputation service
 
 | Variable | Purpose |

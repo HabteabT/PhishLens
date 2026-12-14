@@ -80,6 +80,12 @@ If the paste starts with a `From:` header:
 
 Off until `data/blocklist.txt` or `PHISHLENS_BLOCKLIST_PATH` contains at least one domain. A listed host is a serious clue. This is the operator's list, not a global feed.
 
+### Registration and list (`public_lookup`)
+
+On when the app is started normally. Tests and a `Settings` object leave it off unless `allow_lookups` is set. The check sends up to three registrable domain names to the public RDAP service. It does not send the path, and it does not open the link. A domain registered within 30 days is a strong clue. An older date is a note and adds no points. A name missing from the registration data is a mild clue. Documentation names such as `.example` are not queried.
+
+If `PHISHLENS_URLHAUS_AUTH_KEY` is set, the same domain names are also sent to URLhaus. A listing is a serious clue. Not being listed adds nothing and is not a clearance.
+
 ### Reputation service (`threat_intel`)
 
 Off until both `PHISHLENS_THREAT_INTEL_URL` and `PHISHLENS_THREAT_INTEL_API_KEY` are set. The check sends up to five `http` or `https` links to that service. It does not request the link itself. A `{ "threat": true }` response is a serious clue. See [configuration.md](configuration.md).

@@ -16,6 +16,8 @@ services:
       PHISHLENS_THREAT_INTEL_API_KEY: ${PHISHLENS_THREAT_INTEL_API_KEY:-}
       PHISHLENS_ALLOW_TRAINING: ${PHISHLENS_ALLOW_TRAINING:-}
       PHISHLENS_ALLOW_STORAGE: ${PHISHLENS_ALLOW_STORAGE:-}
+      PHISHLENS_ALLOW_LOOKUPS: ${PHISHLENS_ALLOW_LOOKUPS:-true}
+      PHISHLENS_URLHAUS_AUTH_KEY: ${PHISHLENS_URLHAUS_AUTH_KEY:-}
     volumes:
       # Optional saved analyses stay on your machine, in the gitignored data folder.
       - ./data:/app/data

@@ -10,7 +10,7 @@ Checks look for a fixed set of clues. A message can be hostile without any of th
 
 - Pictures, attachments, and password-protected files are not opened. Only pasted text is read.
 - Short links are not followed, on purpose. The destination stays hidden, and the result says so.
-- Pages are not loaded, and domains are not resolved. A convincing host with no lexical clue can score low.
+- Pages are not loaded, and DNS is not resolved. When registration lookup is on, the domain name is sent to the public registration service. That answer can raise the score and cannot lower it. A convincing host with no lexical clue can still score low.
 - The header parser only understands a simple header block, not a full mail export.
 - Phrase lists are English. Other languages need more phrases.
 - A write-up about phishing can contain the same phrases and score higher because of that.
@@ -37,4 +37,4 @@ See [network.md](network.md).
 
 ## What PhishLens will not do
 
-It does not send email, click links, log into accounts, or generate phishing content. Optional network calls go to the model or reputation endpoint the operator configured, not to the site in the message.
+It does not send email, click links, log into accounts, or generate phishing content. Optional network calls go to the model, a reputation endpoint the operator configured, the public registration service, or URLhaus when a key is set. They do not go to the site in the message.
