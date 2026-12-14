@@ -11,7 +11,7 @@ const sampleButton = document.querySelector("#sample");
 const fileInput = document.querySelector("#capture");
 const fileNote = document.querySelector("#file-note");
 const checks = document.querySelector("#checks");
-const FILE_HINT = "pcap or pcapng, up to 8 MB. Read once, then discarded.";
+const FILE_HINT = "Export a pcap or pcapng from Wireshark. Up to 8 MB. Read once, then discarded.";
 let metaState = { training_enabled: false };
 const kindButtons = Array.from(document.querySelectorAll("[data-kind]"));
 

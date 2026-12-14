@@ -107,6 +107,7 @@ def test_capture_api_refuses_a_bad_file_and_serves_the_sample(tmp_path):
     page = client.get("/")
     assert page.status_code == 200
     assert "Do not open a suspicious link" in page.text
+    assert "Wireshark file, optional" in page.text
     assert "network.html" not in page.text
     script = (PACKAGE_ROOT / "web" / "app.js").read_text(encoding="utf-8")
     for token in ("innerHTML", "outerHTML", "insertAdjacentHTML", "localStorage", "sessionStorage", "document.write"):
