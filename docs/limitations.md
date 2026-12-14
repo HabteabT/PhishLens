@@ -14,7 +14,7 @@ Checks look for a fixed set of clues. A message can be hostile without any of th
 - The header parser only understands a simple header block, not a full mail export.
 - Phrase lists are English. Other languages need more phrases.
 - A write-up about phishing can contain the same phrases and score higher because of that.
-- A casual sentence such as "please verify your password" or "pick up a gift card" can score as high as a fraud request. Negation such as "do not verify your password" is ignored when it sits immediately in front of the phrase.
+- A casual sentence such as "please verify your password" or "pick up a gift card" can score as high as a fraud request. A phrase is ignored when it is directly negated, as in "do not verify your password".
 - The brand list is short. Real organizations that are missing from it will not get a lookalike warning. Names that are also ordinary words, such as a host that is exactly `chase.example`, can be flagged.
 - A one-character typo is only checked for brand names of six letters or more, so shorter names produce fewer accidental hits and also miss some lookalikes.
 - International domains written in punycode get a mild clue even when they are legitimate. Mixed-script hosts are treated as serious.
