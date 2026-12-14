@@ -202,7 +202,7 @@ function appendCapture(report) {
     capture.connections.map((item) => {
       const start = item.started ? "connection start" : "later packets";
       const packets = item.packets === 1 ? "1 packet" : `${item.packets} packets`;
-      return `${item.source} → ${item.destination} · ${packets} · ${start}`;
+      return `${item.source} â†’ ${item.destination} Â· ${packets} Â· ${start}`;
     })
   );
   addList(body, "What the capture does not show", capture.limitations);
@@ -228,7 +228,7 @@ function trainActions() {
 async function saveLabel(label, button) {
   button.disabled = true;
   try {
-    const response = await fetch("/api/train", {
+    const response = await fetchReady("/api/train", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ content: content.value, label }),
@@ -277,11 +277,24 @@ async function readJson(response) {
   return response.json().catch(() => null);
 }
 
+async function fetchReady(url, options) {
+  let lastError;
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      return await fetch(url, options);
+    } catch (error) {
+      lastError = error;
+      await new Promise((resolve) => setTimeout(resolve, 400 * (attempt + 1)));
+    }
+  }
+  throw lastError;
+}
+
 function begin() {
   busy = true;
   submit.disabled = true;
   sampleButton.disabled = true;
-  submit.textContent = "Analyzing…";
+  submit.textContent = "Analyzingâ€¦";
   result.setAttribute("aria-busy", "true");
 }
 
@@ -295,7 +308,7 @@ function finish() {
 
 async function saveMessageIfAsked() {
   if (!remember.checked || !content.value.trim()) return "";
-  const response = await fetch("/api/analyze", {
+  const response = await fetchReady("/api/analyze", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -327,7 +340,7 @@ async function analyze() {
   begin();
   try {
     if (!file) {
-      const response = await fetch("/api/analyze", {
+      const response = await fetchReady("/api/analyze", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -350,7 +363,7 @@ async function analyze() {
     const body = new FormData();
     body.append("file", file, file.name);
     body.append("content", content.value);
-    const response = await fetch("/api/capture", { method: "POST", body });
+    const response = await fetchReady("/api/capture", { method: "POST", body });
     const data = await readJson(response);
     if (!response.ok) {
       const detail = data && typeof data.detail === "string" ? data.detail : "PhishLens could not read that file.";
@@ -371,7 +384,7 @@ async function useFictionalCapture() {
   try {
     const savedNote = await saveMessageIfAsked();
     if (savedNote === null) return;
-    const response = await fetch("/api/capture/sample", {
+    const response = await fetchReady("/api/capture/sample", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ content: content.value }),
@@ -415,7 +428,7 @@ sampleButton.addEventListener("click", useFictionalCapture);
 fileInput.addEventListener("change", () => {
   const file = fileInput.files && fileInput.files[0];
   fileNote.textContent = file
-    ? `${file.name} · ${file.size} bytes. It will be read for this request and not saved.`
+    ? `${file.name} Â· ${file.size} bytes. It will be read for this request and not saved.`
     : FILE_HINT;
 });
 
@@ -426,13 +439,13 @@ form.addEventListener("submit", (event) => {
 
 async function loadMeta() {
   try {
-    const response = await fetch("/api/meta");
+    const response = await fetchReady("/api/meta");
     const meta = await response.json();
     metaState = meta;
     const model = meta.ai_configured ? `Model ${meta.ai_model}` : "Model off";
     const reputation = meta.threat_intel_configured ? "Reputation on" : "Reputation off";
     const labels = meta.training_enabled ? `${meta.training_examples} saved labels` : "Labels off";
-    checks.textContent = `${model} · ${reputation} · ${labels}`;
+    checks.textContent = `${model} Â· ${reputation} Â· ${labels}`;
     if (!meta.storage_enabled) {
       remember.disabled = true;
       remember.checked = false;
@@ -453,7 +466,7 @@ async function loadMeta() {
 
 async function loadExamples() {
   try {
-    const response = await fetch("/api/examples");
+    const response = await fetchReady("/api/examples");
     const data = await response.json();
     data.examples.forEach((sample) => {
       const button = el("button", "example", sample.label);
