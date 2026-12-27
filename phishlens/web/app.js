@@ -121,6 +121,9 @@ function render(data) {
     el("h2", "verdict-label", data.verdict_label),
     el("p", "read-as", `Read as ${articleFor(kindLabel)} ${kindLabel.toLowerCase()}`)
   );
+  if (data.verdict === "low") {
+    summary.append(el("p", "limit", "A low score is not a certificate of safety."));
+  }
   row.append(ring, summary);
 
   result.append(
@@ -209,7 +212,7 @@ function appendCapture(report) {
     capture.connections.map((item) => {
       const start = item.started ? "connection start" : "later packets";
       const packets = item.packets === 1 ? "1 packet" : `${item.packets} packets`;
-      return `${item.source} → ${item.destination} · ${packets} · ${start}`;
+      return `${item.source} â†’ ${item.destination} Â· ${packets} Â· ${start}`;
     })
   );
   addList(body, "What the capture does not show", capture.limitations);
@@ -301,7 +304,7 @@ function begin() {
   busy = true;
   submit.disabled = true;
   sampleButton.disabled = true;
-  submit.textContent = "Analyzing…";
+  submit.textContent = "Analyzingâ€¦";
   result.setAttribute("aria-busy", "true");
 }
 
@@ -435,7 +438,7 @@ sampleButton.addEventListener("click", useFictionalCapture);
 fileInput.addEventListener("change", () => {
   const file = fileInput.files && fileInput.files[0];
   fileNote.textContent = file
-    ? `${file.name} · ${file.size} bytes. It will be read for this request and not saved.`
+    ? `${file.name} Â· ${file.size} bytes. It will be read for this request and not saved.`
     : FILE_HINT;
 });
 
@@ -454,7 +457,7 @@ async function loadMeta() {
     const registration = meta.lookups_enabled ? "Registration on" : "Registration off";
     const list = meta.urlhaus_configured ? "List on" : "List off";
     const labels = meta.training_enabled ? `${meta.training_examples} saved labels` : "Labels off";
-    checks.textContent = `${model} · ${reputation} · ${registration} · ${list} · ${labels}`;
+    checks.textContent = `${model} Â· ${reputation} Â· ${registration} Â· ${list} Â· ${labels}`;
     if (!meta.storage_enabled) {
       remember.disabled = true;
       remember.checked = false;
