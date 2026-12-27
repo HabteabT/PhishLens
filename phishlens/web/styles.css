@@ -222,6 +222,15 @@ textarea:focus {
   border-color: var(--copper);
 }
 
+.lab { margin-top: 18px; }
+.lab summary { font-weight: 650; }
+.lab .capture-block {
+  margin: 14px 0 8px;
+  padding-top: 0;
+  border-top: 0;
+}
+.lab .secondary { margin-top: 8px; }
+
 .capture-block {
   margin: 18px 0 8px;
   padding-top: 16px;
@@ -306,6 +315,13 @@ textarea:focus {
 .ring-caption { color: var(--muted); font-size: 0.78rem; }
 
 .verdict-label { color: var(--tone); font-size: clamp(2rem, 4vw, 2.7rem); margin: 0; }
+.limit {
+  margin: 0.55rem 0 0;
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: clamp(1.35rem, 2.6vw, 1.7rem);
+  line-height: 1.2;
+}
 .read-as, .band-line { color: var(--muted); }
 
 .disclaimer {
