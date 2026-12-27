@@ -16,6 +16,8 @@ def test_page_is_local_and_states_the_limit():
         assert token not in script
     assert "Observed clues" in script
     assert "Assessment" in script
+    assert "A low score is not a certificate of safety." in script
+    assert "Lab tools and server options" in html
 
 
 def test_meta_hides_secrets_and_analyze_does_not_store(tmp_path):
