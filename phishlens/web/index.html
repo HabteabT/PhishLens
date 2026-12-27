@@ -7,7 +7,7 @@
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'self'; form-action 'self'">
     <title>PhishLens</title>
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="styles.css?v=20261214">
+    <link rel="stylesheet" href="styles.css?v=20261227">
   </head>
   <body>
     <header class="site-header">
@@ -40,6 +40,16 @@
           <textarea id="content" name="content" maxlength="20000" spellcheck="true" autocomplete="off" placeholder="Paste the suspicious text here. Remove any real passwords or payment numbers first."></textarea>
           <p id="count" class="hint">0 / 20000</p>
 
+          <div class="actions">
+            <button id="submit" class="primary" type="submit">Analyze</button>
+            <button id="clear" class="secondary" type="button">Clear</button>
+          </div>
+
+          <div class="samples">
+            <p class="kicker">Try a fictional sample</p>
+            <div id="examples" class="example-row"></div>
+          </div>
+
           <details class="more lab">
             <summary>Lab tools and server options</summary>
             <div class="capture-block">
@@ -53,7 +63,12 @@
                   <li>Capture there, then save the file as pcapng.</li>
                   <li>Attach that file here. PhishLens lists DNS names, HTTP hosts, and TLS server names. It does not decrypt the traffic.</li>
                 </ol>
-                <div class="save-row">
+              </details>
+              <p class="notice">Do not open a suspicious link on your everyday computer just to capture traffic. Use a controlled lab, or the fictional capture.</p>
+              <button id="sample" class="secondary" type="button">Use a fictional capture</button>
+            </div>
+
+            <div class="save-row">
               <label class="check" for="remember">
                 <input id="remember" type="checkbox">
                 <span>Save this submission on the server</span>
@@ -63,28 +78,13 @@
             <p id="checks" class="hint"></p>
             <p id="privacy" class="hint">By default this stays on this machine. PhishLens does not open submitted links.</p>
           </details>
-              <p class="notice">Do not open a suspicious link on your everyday computer just to capture traffic. Use a controlled lab, or the fictional capture.</p>
-              <button id="sample" class="secondary" type="button">Use a fictional capture</button>
-            </div>
-          </details>
-
-
-          <div class="actions">
-            <button id="submit" class="primary" type="submit">Analyze</button>
-            <button id="clear" class="secondary" type="button">Clear</button>
-          </div>
-
-          <div class="samples">
-            <p class="kicker">Try a fictional sample</p>
-            <div id="examples" class="example-row"></div>
-          </div>
         </form>
 
         <section id="result" class="panel result-panel" aria-live="polite">
           <div class="verdict-row">
             <div class="ring" style="--p: 0">
               <div class="ring-hole">
-                <span class="ring-value">â€”</span>
+                <span class="ring-value">—</span>
                 <span class="ring-caption">of 100</span>
               </div>
             </div>
@@ -106,6 +106,6 @@
         <p class="hint">MIT License. Open source decision support, not a mail filter and not a promise.</p>
       </div>
     </footer>
-    <script src="app.js?v=20261214b"></script>
+    <script src="app.js?v=20261227"></script>
   </body>
 </html>
