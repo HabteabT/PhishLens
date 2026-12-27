@@ -129,7 +129,7 @@ function render(data) {
   result.append(
     row,
     el("h3", null, "Assessment"),
-    el("p", "assessment", firstSentence(data.assessment))
+    el("p", "assessment", data.assessment)
   );
   if (Array.isArray(data.facts) && data.facts.length) {
     const facts = el("ul", "facts");
