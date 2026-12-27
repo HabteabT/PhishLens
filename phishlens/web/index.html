@@ -53,18 +53,18 @@
                   <li>Capture there, then save the file as pcapng.</li>
                   <li>Attach that file here. PhishLens lists DNS names, HTTP hosts, and TLS server names. It does not decrypt the traffic.</li>
                 </ol>
-              </details>
+                <div class="save-row">
+              <label class="check" for="remember">
+                <input id="remember" type="checkbox">
+                <span>Save this submission on the server</span>
+              </label>
+              <p id="remember-help" class="hint">Saving is off unless the server allows it and you check this box.</p>
+            </div>
+          </details>
               <p class="notice">Do not open a suspicious link on your everyday computer just to capture traffic. Use a controlled lab, or the fictional capture.</p>
             </div>
           </details>
 
-          <div class="save-row">
-            <label class="check" for="remember">
-              <input id="remember" type="checkbox">
-              <span>Save this submission on the server</span>
-            </label>
-            <p id="remember-help" class="hint">Saving is off unless the server allows it and you check this box.</p>
-          </div>
 
           <div class="actions">
             <button id="submit" class="primary" type="submit">Analyze</button>
