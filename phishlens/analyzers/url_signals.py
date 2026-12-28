@@ -24,6 +24,7 @@ SENSITIVE_RE = re.compile(
     re.I,
 )
 DANGEROUS_SCHEMES = {"javascript", "data", "vbscript"}
+RISKY_TLDS = {"zip", "mov", "tk", "ml", "ga", "cf", "gq", "top", "click", "country", "kim", "work"}
 
 
 class UrlSignalAnalyzer(BaseAnalyzer):
@@ -207,6 +208,46 @@ class UrlSignalAnalyzer(BaseAnalyzer):
             )
             return findings
 
+        if findings:
+            return findings
+
+        registered_label = registered.rsplit(".", 1)[0] if registered else ""
+        tld = registered.rsplit(".", 1)[-1].lower() if registered and "." in registered else ""
+        if tld in RISKY_TLDS:
+            detail = f"The address ends in .{tld}, a suffix often used for short-lived sites."
+            if sensitive:
+                detail += " The path also looks like a sign-in or account page."
+            findings.append(
+                self.clue(
+                    observation_id=f"risky-tld-{slug}",
+                    title="The link uses a high-risk domain ending",
+                    detail=detail,
+                    evidence=url.raw,
+                    severity="medium" if sensitive else "low",
+                )
+            )
+        hyphen_count = registered_label.count("-")
+        if hyphen_count >= 3:
+            findings.append(
+                self.clue(
+                    observation_id=f"hyphen-{slug}",
+                    title="The domain name is packed with hyphens",
+                    detail="Several hyphens in one name are often used to imitate a longer official address.",
+                    evidence=url.raw,
+                    severity="low",
+                )
+            )
+        digits = sum(char.isdigit() for char in registered_label)
+        if len(registered_label) >= 6 and digits * 2 >= len(registered_label):
+            findings.append(
+                self.clue(
+                    observation_id=f"digits-{slug}",
+                    title="The domain name is mostly numbers",
+                    detail="A name made mostly of digits is hard to recognize and is sometimes used for throwaway sites.",
+                    evidence=url.raw,
+                    severity="low",
+                )
+            )
         if findings:
             return findings
 

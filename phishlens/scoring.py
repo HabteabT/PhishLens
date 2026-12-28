@@ -57,6 +57,9 @@ _FAMILY_PREFIXES = (
     "new-domain-",
     "registered-",
     "listed-",
+    "risky-tld-",
+    "hyphen-",
+    "digits-",
     "display-name-",
     "invalid-link-",
 )
