@@ -11,8 +11,8 @@ Checks look for a fixed set of clues. A message can be hostile without any of th
 - Pictures, attachments, and password-protected files are not opened. Only pasted text is read.
 - Short links are not followed, on purpose. The destination stays hidden, and the result says so.
 - Pages are not loaded, and DNS is not resolved. When registration lookup is on, the domain name is sent to the public registration service. That answer can raise the score and cannot lower it. A convincing host with no lexical clue can still score low.
-- The header parser only understands a simple header block, not a full mail export.
-- Phrase lists are English. Other languages need more phrases.
+- The header parser reads a header block, including one that starts after a short intro, and common encoded bodies. It is still not a full mail client.
+- Phrase lists cover English and a set of Norwegian scam phrases. Other languages still need more phrases.
 - A write-up about phishing can contain the same phrases and score higher because of that.
 - A casual sentence such as "please verify your password" or "pick up a gift card" can score as high as a fraud request. A phrase is ignored when it is directly negated, as in "do not verify your password".
 - The brand list is short. Real organizations that are missing from it will not get a lookalike warning. Names that are also ordinary words, such as a host that is exactly `chase.example`, can be flagged.

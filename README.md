@@ -27,7 +27,7 @@ The page is published only on your own computer. Inside the container the app li
 
 ### Without Docker
 
-Python 3.10 or newer is required.
+Python 3.10 or newer is required. `pip install .` uses `pyproject.toml`, which includes the same packages as `requirements.txt`.
 
 Windows:
 

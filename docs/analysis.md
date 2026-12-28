@@ -27,7 +27,7 @@ The weights live in `phishlens/scoring.py`.
 | 21-55 | Suspicious |
 | 56-100 | Likely phishing |
 
-The score stops at 100. Points only add. A later check cannot erase an earlier clue. The optional model is weighted below its own words: a model "high" concern adds 24 points, a "medium" concern adds 10, and a "low" concern adds 0. A model comment alone cannot reach Likely phishing.
+The score stops at 100. Points only add. A later check cannot erase an earlier clue. The same type of clue is counted once, so three short links do not add three times. The optional model is weighted below its own words: a model "high" concern adds 24 points, a "medium" concern adds 10, and a "low" concern adds 0. A model comment alone cannot reach Likely phishing.
 
 ## What is submitted
 
@@ -38,7 +38,7 @@ The pasted text is classified as a link, an email, or a message.
 - Anything else is a message.
 - The user can override that choice.
 
-Links are taken from plain URLs, HTML `href` values, and Markdown links. The first 10 links are checked. Email headers are read only from a header block at the top of the paste. PhishLens does not parse a full MIME message and does not open attachments.
+Links are taken from plain URLs, HTML `href` values, and Markdown links. Up to 40 links are checked. Email headers are read from a header block, including one that starts after a short intro. Common encoded bodies are decoded locally. PhishLens does not open attachments.
 
 ## Checks
 
@@ -60,7 +60,7 @@ The brand and organization lists are in `phishlens/brands.py`. Official domains 
 
 ### Message language (`text_signals`)
 
-Looks for English phrases about passwords and security codes, payment or gift cards, account threats, secrecy, and urgency. A phrase is ignored when it is directly negated, as in "do not verify your password".
+Looks for phrases about passwords and security codes, payment or gift cards, account threats, parcel and toll notices, impersonation, secrecy, and urgency. English and a set of Norwegian phrases are included. A delivered verification code is not treated as a request for that code. A phrase is ignored when it is directly negated, as in "do not verify your password".
 
 Urgency alone is mild. Three urgency phrases together become a strong clue. Password and payment phrases are serious. Account threats and secrecy are strong.
 
@@ -75,6 +75,7 @@ If the paste starts with a `From:` header:
 - A sender domain that imitates a known organization is a serious clue.
 - A display name that names an organization while the address domain does not is a serious clue.
 - A `Reply-To` domain that differs from the `From` domain is a strong clue. Mailing lists do this too.
+- A pasted `Authentication-Results` or `Received-SPF` line that says SPF, DKIM, or DMARC failed is a strong clue. PhishLens does not query those records itself.
 
 ### Local blocklist (`blocklist`)
 
