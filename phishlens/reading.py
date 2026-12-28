@@ -8,6 +8,7 @@ from phishlens.analyzers.base import Submission
 from phishlens.brands import SHORTENERS, registrable_domain
 from phishlens.extract import domain_of, split_mailbox
 from phishlens.models import Observation
+from phishlens.scoring import scored_observations
 
 _WEIGHTS = {"high": 56, "medium": 24, "low": 10}
 _NAMES = {"high": "serious", "medium": "strong", "low": "mild"}
@@ -30,10 +31,17 @@ def reading_facts(submission: Submission, observations: list[Observation]) -> li
         _name, address = split_mailbox(sender)
         domain = domain_of(address or sender)
         if domain:
-            facts.append(
-                f"From domain {domain}. SPF, DKIM, and DMARC were not queried. "
-                "Those results come from a mail server, not from pasted text."
-            )
+            auth = submission.headers.get("authentication-results") or submission.headers.get("received-spf")
+            if auth:
+                facts.append(
+                    f"From domain {domain}. The paste includes a mail-server authentication line. "
+                    "PhishLens reads that line and does not query SPF, DKIM, or DMARC itself."
+                )
+            else:
+                facts.append(
+                    f"From domain {domain}. SPF, DKIM, and DMARC were not queried. "
+                    "Those results come from a mail server, not from pasted text."
+                )
         reply = submission.headers.get("reply-to", "")
         if reply:
             _reply_name, reply_address = split_mailbox(reply)
@@ -42,7 +50,7 @@ def reading_facts(submission: Submission, observations: list[Observation]) -> li
                 facts.append(f"Reply-To domain {reply_domain}.")
 
     facts.append(_score_fact(observations))
-    return facts[:6]
+    return facts[:8]
 
 
 def _link_fact(raw: str, scheme: str, host: str) -> str:
@@ -52,10 +60,16 @@ def _link_fact(raw: str, scheme: str, host: str) -> str:
     registered = registrable_domain(host) if host else ""
     if host in SHORTENERS or registered in SHORTENERS:
         line += f" {shown_host} is a shortener, so the final site is not written in the address."
-    parsed = urllib.parse.urlparse(raw if "://" in raw else f"{shown_scheme}://{raw}")
-    if parsed.port and parsed.port not in {80, 443}:
-        line += f" Port {parsed.port} is not the usual web port."
-    if parsed.query:
+    try:
+        parsed = urllib.parse.urlparse(raw if "://" in raw else f"{shown_scheme}://{raw}")
+        port = parsed.port
+        query = parsed.query
+    except ValueError:
+        line += " This address could not be read completely."
+        return line
+    if port and port not in {80, 443}:
+        line += f" Port {port} is not the usual web port."
+    if query:
         line += " The query string stayed on this machine."
     return line
 
@@ -63,8 +77,9 @@ def _link_fact(raw: str, scheme: str, host: str) -> str:
 def _score_fact(observations: list[Observation]) -> str:
     parts: list[str] = []
     raw = 0
+    counted = scored_observations(observations)
     for severity in ("high", "medium", "low"):
-        count = sum(1 for item in observations if item.kind == "clue" and item.severity == severity)
+        count = sum(1 for item in counted if item.kind == "clue" and item.severity == severity)
         if not count:
             continue
         word = _NAMES[severity]

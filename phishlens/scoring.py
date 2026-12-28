@@ -39,8 +39,53 @@ def verdict_for(score: int) -> str:
     return "likely_phishing"
 
 
+_FAMILY_PREFIXES = (
+    "shortener-",
+    "lookalike-",
+    "ip-",
+    "mixed-script-",
+    "punycode-",
+    "sensitive-",
+    "scheme-",
+    "userinfo-",
+    "long-",
+    "infra-",
+    "known-org-",
+    "mismatch-",
+    "blocklist-",
+    "unregistered-",
+    "new-domain-",
+    "registered-",
+    "listed-",
+    "display-name-",
+    "invalid-link-",
+)
+
+
+def clue_family(item: Observation) -> str:
+    for prefix in _FAMILY_PREFIXES:
+        if item.id.startswith(prefix):
+            return prefix[:-1]
+    return item.id
+
+
+def scored_observations(observations: list[Observation]) -> list[Observation]:
+    """Keep the strongest clue of each type. Repeats of the same type add nothing."""
+    chosen: dict[str, Observation] = {}
+    extras: list[Observation] = []
+    for item in observations:
+        if item.kind == "model":
+            extras.append(item)
+            continue
+        family = clue_family(item)
+        current = chosen.get(family)
+        if current is None or SEVERITY_WEIGHTS.get(item.severity, 0) > SEVERITY_WEIGHTS.get(current.severity, 0):
+            chosen[family] = item
+    return list(chosen.values()) + extras
+
+
 def score_observations(observations: list[Observation]) -> int:
-    total = sum(SEVERITY_WEIGHTS.get(item.severity, 0) for item in observations)
+    total = sum(SEVERITY_WEIGHTS.get(item.severity, 0) for item in scored_observations(observations))
     return max(0, min(SCORE_MAX, total))
 
 
