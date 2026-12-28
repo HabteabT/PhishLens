@@ -423,7 +423,8 @@ def _tcp(source: str, destination: str, payload: bytes, acc: _Acc) -> bool:
     offset = (payload[12] >> 4) * 4
     if offset < 20 or offset > len(payload):
         return False
-    started = bool(payload[13] & 0x02)
+    flags = payload[13]
+    started = bool(flags & 0x02) and not bool(flags & 0x10)
     key = (f"{source}:{source_port}", f"{destination}:{destination_port}")
     flow = acc.flows.setdefault(key, _Flow())
     flow.packets += 1
