@@ -32,3 +32,6 @@ phishlens = ["web/*", "public_suffix_list.dat", "public_suffix_list.NOTICE"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.vercel]
+entrypoint = "phishlens.api:app"

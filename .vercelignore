@@ -1,0 +1,14 @@
+.venv
+venv
+.git
+.github
+__pycache__
+.pytest_cache
+.env
+.env.local
+data
+tests
+docs
+*.md
+run.bat
+start.ps1
