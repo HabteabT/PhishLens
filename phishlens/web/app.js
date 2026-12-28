@@ -4,6 +4,8 @@ const content = document.querySelector("#content");
 const remember = document.querySelector("#remember");
 const rememberHelp = document.querySelector("#remember-help");
 const privacy = document.querySelector("#privacy");
+const privacyLead = document.querySelector("#privacy-lead");
+const announce = document.querySelector("#announce");
 const count = document.querySelector("#count");
 const examples = document.querySelector("#examples");
 const submit = document.querySelector("#submit");
@@ -58,14 +60,47 @@ function updateCount() {
   count.textContent = `${content.value.length} / 20000`;
 }
 
+function announceResult(text) {
+  if (announce) announce.textContent = text;
+}
+
+function showEmpty() {
+  clear(result);
+  delete result.dataset.verdict;
+  if (announce) result.append(announce);
+  const row = el("div", "verdict-row");
+  const ring = el("div", "ring");
+  ring.style.setProperty("--p", "0");
+  const hole = el("div", "ring-hole");
+  hole.append(el("span", "ring-value", "—"), el("span", "ring-caption", "of 100"));
+  ring.append(hole);
+  const copy = el("div", "verdict-copy");
+  copy.append(
+    el("p", "kicker", "Result"),
+    el("h2", null, "Nothing analyzed yet"),
+    el("p", "lede", "The score appears here. A low score is not a certificate of safety.")
+  );
+  row.append(ring, copy);
+  result.append(row);
+  announceResult("");
+}
+
 function showError(message) {
   clear(result);
   delete result.dataset.verdict;
+  if (announce) result.append(announce);
   result.append(
     el("p", "kicker", "Result"),
     el("h2", null, "The check did not finish"),
     el("p", "lede", message)
   );
+  announceResult(message);
+}
+
+function revealResult() {
+  if (window.matchMedia("(max-width: 959px)").matches) {
+    result.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
 }
 
 function firstSentence(text) {
@@ -99,6 +134,7 @@ function renderClue(clue) {
 function render(data) {
   clear(result);
   result.dataset.verdict = data.verdict;
+  if (announce) result.append(announce);
 
   const row = el("div", "verdict-row");
   const ring = el("div", "ring");
@@ -124,6 +160,12 @@ function render(data) {
   if (data.verdict === "low") {
     summary.append(el("p", "limit", "A low score is not a certificate of safety."));
   }
+  const firstAction = Array.isArray(data.next_steps) && data.next_steps.length ? data.next_steps[0] : "";
+  if (firstAction) summary.append(el("p", "action-first", firstAction));
+  if (data.verdict === "likely_phishing") {
+    const help = (data.next_steps || []).find((step) => step.includes("already entered a password"));
+    if (help) summary.append(el("p", "action-first", help));
+  }
   row.append(ring, summary);
 
   result.append(
@@ -131,6 +173,7 @@ function render(data) {
     el("h3", null, "Assessment"),
     el("p", "assessment", data.assessment)
   );
+  announceResult(`${data.verdict_label}. Score ${data.score} of 100. ${firstAction}`);
   if (Array.isArray(data.facts) && data.facts.length) {
     const facts = el("ul", "facts");
     data.facts.forEach((fact) => facts.append(el("li", null, fact)));
@@ -162,7 +205,7 @@ function render(data) {
   }
 
   const steps = el("ul", "steps");
-  data.next_steps.slice(0, 3).forEach((step) => steps.append(el("li", null, firstSentence(step))));
+  data.next_steps.forEach((step) => steps.append(el("li", null, step)));
   const sources = el("ul", "sources");
   data.sources.forEach((source) => {
     const item = el("li", "source");
@@ -212,7 +255,7 @@ function appendCapture(report) {
     capture.connections.map((item) => {
       const start = item.started ? "connection start" : "later packets";
       const packets = item.packets === 1 ? "1 packet" : `${item.packets} packets`;
-      return `${item.source} â†’ ${item.destination} Â· ${packets} Â· ${start}`;
+      return `${item.source} to ${item.destination}, ${packets}, ${start}`;
     })
   );
   addList(body, "What the capture does not show", capture.limitations);
@@ -265,11 +308,13 @@ function renderReport(report, messageSavedNote) {
   if (!report.message) {
     clear(result);
     delete result.dataset.verdict;
+    if (announce) result.append(announce);
     result.append(
       el("p", "kicker", "Result"),
       el("h2", null, "Capture only"),
       el("p", "lede", "No message score. The capture is not a phishing verdict.")
     );
+    announceResult("Capture only. No message score.");
     appendCapture(report);
     return;
   }
@@ -304,7 +349,7 @@ function begin() {
   busy = true;
   submit.disabled = true;
   sampleButton.disabled = true;
-  submit.textContent = "Analyzingâ€¦";
+  submit.textContent = "Analyzing...";
   result.setAttribute("aria-busy", "true");
 }
 
@@ -366,6 +411,7 @@ async function analyze() {
         return;
       }
       render(data);
+      revealResult();
       return;
     }
     const savedNote = await saveMessageIfAsked();
@@ -381,6 +427,7 @@ async function analyze() {
       return;
     }
     renderReport(data, savedNote);
+    revealResult();
   } catch {
     showError("PhishLens isn't reachable. Start it and try again.");
   } finally {
@@ -406,6 +453,7 @@ async function useFictionalCapture() {
       return;
     }
     renderReport(data, savedNote);
+    revealResult();
   } catch {
     showError("PhishLens isn't reachable. Start it and try again.");
   } finally {
@@ -430,6 +478,7 @@ document.querySelector("#clear").addEventListener("click", () => {
   fileInput.value = "";
   fileNote.textContent = FILE_HINT;
   updateCount();
+  showEmpty();
   content.focus();
 });
 
@@ -438,7 +487,7 @@ sampleButton.addEventListener("click", useFictionalCapture);
 fileInput.addEventListener("change", () => {
   const file = fileInput.files && fileInput.files[0];
   fileNote.textContent = file
-    ? `${file.name} Â· ${file.size} bytes. It will be read for this request and not saved.`
+    ? `${file.name}, ${file.size} bytes. It will be read for this request and not saved.`
     : FILE_HINT;
 });
 
@@ -457,7 +506,7 @@ async function loadMeta() {
     const registration = meta.lookups_enabled ? "Registration on" : "Registration off";
     const list = meta.urlhaus_configured ? "List on" : "List off";
     const labels = meta.training_enabled ? `${meta.training_examples} saved labels` : "Labels off";
-    checks.textContent = `${model} Â· ${reputation} Â· ${registration} Â· ${list} Â· ${labels}`;
+    checks.textContent = `${model} · ${reputation} · ${registration} · ${list} · ${labels}`;
     if (!meta.storage_enabled) {
       remember.disabled = true;
       remember.checked = false;
@@ -466,13 +515,14 @@ async function loadMeta() {
       remember.disabled = false;
       rememberHelp.textContent = "Saves the full message on this server, and only if you check this.";
     }
+    let notice = "Stays on this machine. Links are not opened.";
     if (meta.ai_configured || meta.threat_intel_configured) {
-      privacy.textContent = "A configured service receives this text or its links. Links are still not opened. Extra checks can raise the score and cannot lower it.";
+      notice = "A configured service receives this text or its links. Links are still not opened. Extra checks can raise the score and cannot lower it.";
     } else if (meta.lookups_enabled || meta.urlhaus_configured) {
-      privacy.textContent = "The link is not opened. Registration lookup sends only the domain name. A list is queried only when a key is set. These checks can raise the score and cannot lower it.";
-    } else {
-      privacy.textContent = "Stays on this machine. Links are not opened.";
+      notice = "The link is not opened. Registration lookup sends only the domain name. A list is queried only when a key is set. These checks can raise the score and cannot lower it.";
     }
+    privacy.textContent = notice;
+    if (privacyLead) privacyLead.textContent = notice;
   } catch {
     privacy.textContent = "PhishLens isn't reachable. Start it and try again.";
   }
