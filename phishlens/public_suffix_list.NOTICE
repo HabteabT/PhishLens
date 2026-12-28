@@ -1,0 +1,6 @@
+The file public_suffix_list.dat is the Public Suffix List from
+https://publicsuffix.org/list/public_suffix_list.dat
+
+It is distributed under the Mozilla Public License 2.0.
+PhishLens uses the ICANN section to find the registered domain name.
+The rest of PhishLens stays under the MIT License.
