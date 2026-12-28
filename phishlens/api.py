@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+import time
+from collections import defaultdict, deque
+
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
+from starlette.concurrency import run_in_threadpool
 
 from phishlens import __version__
 from phishlens.config import Settings, configure_logging, load_settings
@@ -31,15 +35,37 @@ class TrainRequest(BaseModel):
     label: str
 
 
+class RateLimiter:
+    def __init__(self, per_minute: int) -> None:
+        self.per_minute = per_minute
+        self._hits: dict[str, deque[float]] = defaultdict(deque)
+
+    def check(self, key: str) -> None:
+        if self.per_minute <= 0:
+            return
+        now = time.monotonic()
+        window = self._hits[key]
+        while window and now - window[0] > 60:
+            window.popleft()
+        if len(window) >= self.per_minute:
+            raise HTTPException(status_code=429, detail="Too many checks from this address. Wait a minute and try again.")
+        window.append(now)
+
+
 def create_app(settings: Settings | None = None) -> FastAPI:
     configure_logging()
     active = settings if settings is not None else load_settings()
     pipeline = Pipeline(active)
+    limiter = RateLimiter(active.rate_limit_per_minute)
     app = FastAPI(
         title="PhishLens",
         version=__version__,
         description="Decision-support checks for suspicious links, emails, messages, and lab captures.",
     )
+
+    def limit(request: Request) -> None:
+        host = request.client.host if request.client else "unknown"
+        limiter.check(host)
 
     @app.middleware("http")
     async def privacy_headers(request, call_next):
@@ -66,7 +92,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         }
 
     @app.post("/api/analyze", response_model=AnalysisResult)
-    def analyze(body: AnalyzeRequest) -> AnalysisResult:
+    def analyze(body: AnalyzeRequest, request: Request) -> AnalysisResult:
+        limit(request)
         if body.input_kind not in {"auto", "url", "email", "message"}:
             raise HTTPException(status_code=400, detail="Choose auto, link, email, or message.")
         try:
@@ -76,17 +103,22 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.post("/api/capture", response_model=InvestigationReport)
     async def capture(
+        request: Request,
         file: UploadFile = File(...),
         content: str = Form(""),
     ) -> InvestigationReport:
+        limit(request)
         blob = await file.read(8 * 1024 * 1024 + 1)
         try:
-            return investigate(blob, content, pipeline, file.filename or "capture")
+            return await run_in_threadpool(
+                investigate, blob, content, pipeline, file.filename or "capture"
+            )
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     @app.post("/api/train")
-    def train(body: TrainRequest) -> dict:
+    def train(body: TrainRequest, request: Request) -> dict:
+        limit(request)
         if not active.allow_training:
             raise HTTPException(
                 status_code=403,
@@ -99,9 +131,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return {"saved": True, "count": count}
 
     @app.post("/api/capture/sample", response_model=InvestigationReport)
-    def capture_sample(body: SampleCaptureRequest) -> InvestigationReport:
+    async def capture_sample(body: SampleCaptureRequest, request: Request) -> InvestigationReport:
+        limit(request)
         try:
-            return investigate(
+            return await run_in_threadpool(
+                investigate,
                 fictional_capture(),
                 body.content,
                 pipeline,

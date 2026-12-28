@@ -65,6 +65,7 @@ class Settings:
     training_path: Path = field(default_factory=lambda: REPO_ROOT / "data" / "training.jsonl")
     allow_lookups: bool = False
     urlhaus_auth_key: str = ""
+    rate_limit_per_minute: int = 0
     web_dir: Path = field(default_factory=lambda: PACKAGE_ROOT / "web")
 
 
@@ -91,8 +92,18 @@ def load_settings() -> Settings:
         training_path=_path("PHISHLENS_TRAINING_PATH", REPO_ROOT / "data" / "training.jsonl"),
         allow_lookups=_flag("PHISHLENS_ALLOW_LOOKUPS", True),
         urlhaus_auth_key=os.environ.get("PHISHLENS_URLHAUS_AUTH_KEY", "").strip(),
+        rate_limit_per_minute=_rate_limit(),
         web_dir=PACKAGE_ROOT / "web",
     )
+
+
+def _rate_limit() -> int:
+    raw = os.environ.get("PHISHLENS_RATE_LIMIT", "30").strip()
+    try:
+        value = int(raw)
+    except ValueError:
+        return 30
+    return max(0, value)
 
 
 def configure_logging() -> None:
