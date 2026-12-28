@@ -1,4 +1,4 @@
-"""English phrase checks. These are clues about wording, not proof of intent."""
+"""Phrase checks. These are clues about wording, not proof of intent."""
 
 from __future__ import annotations
 
@@ -8,7 +8,15 @@ from phishlens.analyzers.base import BaseAnalyzer, Submission
 from phishlens.extract import visible_text
 from phishlens.models import Observation, SourceReport
 
-NEGATION_RE = re.compile(r"\b(never|do not|don't|dont|avoid|not)\s*$", re.I)
+NEGATION_RE = re.compile(r"\b(never|do not|don't|dont|avoid|not|ikke|aldri)\s*$", re.I)
+CODE_DELIVERY_RE = re.compile(
+    r"\b((your|the)\s+)?(verification|security|one[- ]time|login|sign[- ]in)?\s*code is\b",
+    re.I,
+)
+CODE_REQUEST_RE = re.compile(
+    r"\b(send|reply with|share|give|tell|forward|enter|confirm|verify)\b.{0,48}\b(code|password|otp|passord|kode)\b",
+    re.I,
+)
 
 CATEGORIES = [
     {
@@ -28,16 +36,24 @@ CATEGORIES = [
             "provide your password",
             "one-time password",
             "one time password",
-            "one-time code",
-            "one time code",
-            "verification code",
-            "security code",
             "login credentials",
             "sign-in credentials",
             "seed phrase",
             "recovery phrase",
             "social security number",
             "two-factor code",
+            "send the verification code",
+            "send your verification code",
+            "reply with the code",
+            "share the code",
+            "share your code",
+            "bekreft passord",
+            "bekreft ditt passord",
+            "oppgi passord",
+            "skriv inn passord",
+            "bekreft bankid",
+            "logg inn med bankid",
+            "bekreft med bankid",
         ],
     },
     {
@@ -59,6 +75,18 @@ CATEGORIES = [
             "crypto wallet",
             "western union",
             "prepaid card",
+            "customs fee",
+            "delivery fee",
+            "pay the toll",
+            "unpaid toll",
+            "toll fee",
+            "claim your refund",
+            "tax refund",
+            "you are owed a refund",
+            "fortolling",
+            "tollavgift",
+            "betal gebyr",
+            "ubetalt faktura",
         ],
     },
     {
@@ -79,6 +107,47 @@ CATEGORIES = [
             "confirm your identity",
             "restricted your account",
             "temporary hold",
+            "kontoen din er sperret",
+            "kontoen blir stengt",
+            "bekreft kontoen",
+            "uautorisert aktivitet",
+        ],
+    },
+    {
+        "id": "parcel-notice",
+        "title": "Says a parcel or delivery needs action",
+        "detail": "Fake parcel, toll, and customs messages often push you to a payment or sign-in page. Check the carrier from a bookmark or the official app.",
+        "severity": "medium",
+        "phrases": [
+            "parcel is waiting",
+            "package is waiting",
+            "delivery failed",
+            "unable to deliver",
+            "update your delivery",
+            "reschedule delivery",
+            "pakken din",
+            "pakke venter",
+            "kunne ikke leveres",
+            "hent pakken",
+            "spor pakken",
+        ],
+    },
+    {
+        "id": "impersonation",
+        "title": "Pretends to be someone you know",
+        "detail": "A sudden new number, a boss asking for a quiet favour, or a family emergency is a common way to start a scam. Call the person on a number you already have.",
+        "severity": "high",
+        "phrases": [
+            "this is my new number",
+            "i lost my phone",
+            "i have a new number",
+            "dette er mitt nye nummer",
+            "jeg har mistet telefonen",
+            "are you at your desk",
+            "are you available for a quick task",
+            "i need a favour",
+            "i need a favor",
+            "kan du hjelpe meg med en gave",
         ],
     },
     {
@@ -95,6 +164,8 @@ CATEGORIES = [
             "do not contact support",
             "don't call the bank",
             "this request is confidential",
+            "ikke si det til noen",
+            "hold dette hemmelig",
         ],
     },
     {
@@ -114,6 +185,9 @@ CATEGORIES = [
             "final notice",
             "last warning",
             "asap",
+            "innen 24 timer",
+            "haster",
+            "siste varsel",
         ],
     },
 ]
@@ -155,6 +229,25 @@ def _excerpt(text: str, phrase: str) -> str:
     return snippet
 
 
+def _family_new_number(text: str) -> bool:
+    lowered = text.lower()
+    greeting = any(token in lowered for token in ("hi mum", "hey mum", "hi mom", "hey mom", "hei mamma", "hei pappa"))
+    changed = any(token in lowered for token in ("new number", "lost my phone", "nytt nummer", "mistet telefonen"))
+    return greeting and changed
+
+
+def _code_request(text: str) -> bool:
+    if CODE_DELIVERY_RE.search(text) and not re.search(
+        r"\b(send|reply with|give me|tell me|forward)\b", text, re.I
+    ):
+        return False
+    match = CODE_REQUEST_RE.search(text)
+    if not match:
+        return False
+    prefix = text.lower()[max(0, match.start() - 18) : match.start()]
+    return not NEGATION_RE.search(prefix)
+
+
 class TextSignalAnalyzer(BaseAnalyzer):
     id = "text_signals"
     label = "Message language"
@@ -167,6 +260,10 @@ class TextSignalAnalyzer(BaseAnalyzer):
         findings: list[Observation] = []
         for category in CATEGORIES:
             matched = _matches(text, category["phrases"])
+            if category["id"] == "credential-request" and _code_request(text):
+                matched = matched or ["asks for a code or password"]
+            if category["id"] == "impersonation" and _family_new_number(text):
+                matched = matched or ["new number"]
             if not matched:
                 continue
             severity = category["severity"]
