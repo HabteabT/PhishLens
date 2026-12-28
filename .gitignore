@@ -222,3 +222,4 @@ __marimo__/
 # PhishLens local submissions and operator data
 data/
 .vercel/
+.vercel
