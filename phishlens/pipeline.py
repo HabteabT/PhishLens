@@ -5,7 +5,9 @@ from __future__ import annotations
 from phishlens.analyzers import build_analyzers
 from phishlens.analyzers.base import BaseAnalyzer, Submission
 from phishlens.config import Settings
+from phishlens import __version__
 from phishlens.extract import extract_urls, parse_headers, resolve_kind
+from phishlens.normalize import prepare_text
 from phishlens.models import AnalysisResult
 from phishlens.scoring import (
     DISCLAIMER,
@@ -37,7 +39,7 @@ class Pipeline:
             blocklist_on = bool(domains)
         return {
             "name": "PhishLens",
-            "version": "0.2.0",
+            "version": __version__,
             "storage_enabled": self.settings.allow_storage,
             "ai_configured": bool(self.settings.ai_api_key),
             "ai_model": self.settings.ai_model if self.settings.ai_api_key else None,
@@ -65,12 +67,13 @@ class Pipeline:
             raise ValueError("Paste a link, email, or message first.")
         if len(text) > 20000:
             raise ValueError("That is too long. Submit 20,000 characters or fewer.")
-        kind = resolve_kind(text, input_kind)
+        prepared = prepare_text(text)
+        kind = resolve_kind(prepared, input_kind)
         submission = Submission(
-            content=text,
+            content=prepared,
             kind=kind,
-            urls=extract_urls(text),
-            headers=parse_headers(text),
+            urls=extract_urls(prepared),
+            headers=parse_headers(prepared),
         )
         observations = []
         sources = []
