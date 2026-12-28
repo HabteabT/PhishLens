@@ -52,7 +52,7 @@ def _path(name: str, default: Path) -> Path:
 @dataclass
 class Settings:
     host: str = "127.0.0.1"
-    port: int = 8000
+    port: int = 8011
     allow_storage: bool = False
     storage_path: Path = field(default_factory=lambda: REPO_ROOT / "data" / "analyses.jsonl")
     ai_api_key: str = ""
@@ -72,11 +72,11 @@ class Settings:
 
 def load_settings() -> Settings:
     load_env_file(REPO_ROOT / ".env")
-    port_raw = os.environ.get("PHISHLENS_PORT", "8000").strip()
+    port_raw = os.environ.get("PHISHLENS_PORT", "8011").strip()
     try:
         port = int(port_raw)
     except ValueError:
-        port = 8000
+        port = 8011
     return Settings(
         host=os.environ.get("PHISHLENS_HOST", "127.0.0.1").strip() or "127.0.0.1",
         port=port,

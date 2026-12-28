@@ -23,7 +23,7 @@ Docker is the simplest way to run PhishLens. From the project folder:
 .\start.ps1
 ```
 
-The script starts PhishLens in the background and prints the address, usually [http://127.0.0.1:8000](http://127.0.0.1:8000). If that port is already taken, it uses the next free port and prints that address instead. Closing the window does not stop the app. Run `docker compose down` when you want it to stop.
+The script starts PhishLens in the background and prints the address, usually [http://127.0.0.1:8011](http://127.0.0.1:8011). If that port is already taken, it uses the next free port and prints that address instead. Closing the window does not stop the app. Run `docker compose down` when you want it to stop.
 
 The page is published only on your own computer. Inside the container the app listens on all interfaces so Docker can forward that port.
 
@@ -45,7 +45,7 @@ python3 -m venv .venv
 .venv/bin/python -m phishlens
 ```
 
-Open [http://127.0.0.1:8000](http://127.0.0.1:8000). The message check is `/api/analyze`. A capture is `/api/capture`. `/api/meta` says what is turned on, and it does not include secrets.
+Open [http://127.0.0.1:8011](http://127.0.0.1:8011). The message check is `/api/analyze`. A capture is `/api/capture`. `/api/meta` says what is turned on, and it does not include secrets.
 
 Run the tests from the repository root:
 

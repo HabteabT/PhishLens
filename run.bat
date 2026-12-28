@@ -11,7 +11,7 @@ if not exist ".venv\Scripts\python.exe" (
 
 echo.
 echo PhishLens is starting.
-echo Open http://127.0.0.1:8000 in your browser.
+echo Open http://127.0.0.1:8011 in your browser.
 echo Leave this window open. Press Ctrl+C to stop.
 echo.
 .venv\Scripts\python.exe -m phishlens

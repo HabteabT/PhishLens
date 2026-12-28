@@ -34,7 +34,7 @@ function Test-FreePort([int]$Port) {
     }
 }
 
-$candidates = @(8000, 8010, 8011, 8020)
+$candidates = @(8011, 8012, 8020, 8030)
 if ($env:PHISHLENS_PUBLISH_PORT) {
     $candidates = @([int]$env:PHISHLENS_PUBLISH_PORT)
 }
