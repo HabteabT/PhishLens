@@ -78,7 +78,7 @@ function showEmpty() {
   copy.append(
     el("p", "kicker", "Result"),
     el("h2", null, "Nothing analyzed yet"),
-    el("p", "lede", "The score appears here. A low score is not a certificate of safety.")
+    el("p", "lede", "Paste a message. The score appears here on its own. A low score is not a certificate of safety.")
   );
   row.append(ring, copy);
   result.append(row);

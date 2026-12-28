@@ -30,10 +30,19 @@
     </header>
 
     <main class="wrap">
+      <section class="intro">
+        <h1>Is this message trying to trick you?</h1>
+        <p class="lede">Paste a link, email, or message. PhishLens shows the clues, a score, and what to do next.</p>
+        <ol class="how">
+          <li><strong>Paste</strong> the text. The link is not opened.</li>
+          <li><strong>Read</strong> the clues and the score. They appear as you paste.</li>
+          <li><strong>Decide</strong> what to do next. A low score is not proof it is safe.</li>
+        </ol>
+      </section>
       <div class="layout">
         <form id="composer" class="panel">
-          <h1>Check a message</h1>
-          <p class="lede">Paste a link, email, or message. The score comes only from that text.</p>
+          <h2>Check a message</h2>
+          <p class="lede">The score comes only from the text you paste.</p>
           <p id="privacy-lead" class="hint">The link is not opened. If registration lookup is on, only the domain name is sent.</p>
 
           <div class="kinds" role="group" aria-label="What are you pasting?">
@@ -99,7 +108,7 @@
             <div class="verdict-copy">
               <p class="kicker">Result</p>
               <h2>Nothing analyzed yet</h2>
-              <p class="lede">The score appears here. A low score is not a certificate of safety.</p>
+              <p class="lede">Paste a message. The score appears here on its own. A low score is not a certificate of safety.</p>
             </div>
           </div>
         </section>

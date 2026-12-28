@@ -65,8 +65,8 @@ h1, h2, h3, h4, .brand span, .verdict-label {
   letter-spacing: -0.02em;
 }
 
-h1 { font-size: clamp(1.7rem, 3vw, 2.2rem); line-height: 1.1; margin: 0 0 0.4rem; }
-h2 { font-size: clamp(1.7rem, 3vw, 2.2rem); line-height: 1.1; margin: 0 0 0.5rem; }
+h1 { font-size: clamp(1.9rem, 4vw, 2.7rem); line-height: 1.08; margin: 0 0 0.5rem; }
+h2 { font-size: clamp(1.45rem, 2.6vw, 1.9rem); line-height: 1.1; margin: 0 0 0.5rem; }
 h3 { font-size: 1.15rem; margin: 1.2rem 0 0.4rem; }
 h4 { font-size: 1.05rem; margin: 0.2rem 0; }
 
@@ -146,6 +146,47 @@ input[type="file"] {
 }
 
 main { padding: 28px 0 12px; }
+
+.intro { margin: 0 0 22px; }
+.intro .lede { font-size: 1.08rem; max-width: 40rem; }
+
+.how {
+  display: grid;
+  gap: 10px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: how;
+}
+
+.how li {
+  counter-increment: how;
+  margin: 0;
+  padding: 12px 14px 12px 44px;
+  position: relative;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--muted);
+}
+
+.how li::before {
+  content: counter(how);
+  position: absolute;
+  left: 14px;
+  top: 12px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--ink);
+  color: var(--card);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.how strong { color: var(--ink); }
 
 .layout {
   display: grid;
@@ -440,6 +481,7 @@ input:focus-visible {
   }
   .result-panel { position: sticky; top: 88px; }
   .method-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .how { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 @media (max-width: 640px) {
