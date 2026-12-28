@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from phishlens.analyzers.base import BaseAnalyzer, Submission
-from phishlens.brands import BRANDS, brands_in_text, registrable_domain
+from phishlens.brands import brands_in_text, official_domain, registrable_domain
 from phishlens.extract import clip, link_pairs, parse_url
 from phishlens.models import Observation, SourceReport
 
@@ -21,7 +21,7 @@ class LinkMismatchAnalyzer(BaseAnalyzer):
                 [],
             )
         findings: list[Observation] = []
-        for index, (visible, href) in enumerate(pairs[:10]):
+        for index, (visible, href) in enumerate(pairs):
             destination = parse_url(href)
             if destination is None or not destination.host:
                 continue
@@ -38,7 +38,7 @@ class LinkMismatchAnalyzer(BaseAnalyzer):
                         severity="high",
                     )
                 )
-        detail = f"Compared text and destination for {min(len(pairs), 10)} link(s)."
+        detail = f"Compared text and destination for {len(pairs)} link(s)."
         return self.report("used", detail), findings
 
 
@@ -48,6 +48,6 @@ def _conflicts(visible: str, href_host: str) -> bool:
     if visible_url and visible_url.host:
         return registrable_domain(visible_url.host) != href_registered
     for brand in brands_in_text(visible):
-        if href_registered not in BRANDS[brand]:
+        if not official_domain(brand, href_registered):
             return True
     return False

@@ -40,7 +40,7 @@ class BlocklistAnalyzer(BaseAnalyzer):
             return self.report("skipped", "No links to compare with the blocklist."), []
         listed = set(domains)
         findings: list[Observation] = []
-        for url in submission.urls[:10]:
+        for url in submission.urls:
             host = url.host.lower()
             if not host:
                 continue

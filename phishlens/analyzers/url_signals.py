@@ -10,10 +10,12 @@ from phishlens.brands import (
     brand_hits,
     decode_host,
     host_list_status,
+    ip_display,
     is_ip_host,
     mixed_script,
     registrable_domain,
 )
+from phishlens.extract import MAX_URLS
 from phishlens.extract import ParsedUrl
 from phishlens.models import Observation, SourceReport
 
@@ -46,14 +48,14 @@ class UrlSignalAnalyzer(BaseAnalyzer):
             return self.report("skipped", "No web address was found in the text."), []
 
         findings: list[Observation] = []
-        checked = submission.urls[:10]
+        checked = submission.urls[:MAX_URLS]
         for index, url in enumerate(checked):
             findings.extend(self.inspect(url, index))
-        if len(submission.urls) > 10:
+        if len(submission.urls) > MAX_URLS:
             findings.append(
                 self.clue(
                     observation_id="url-limit",
-                    title="Only the first 10 links were checked",
+                    title=f"Only the first {MAX_URLS} links were checked",
                     detail="Extra links were left out so one very long message cannot crowd the result.",
                     severity="info",
                 )
@@ -64,6 +66,16 @@ class UrlSignalAnalyzer(BaseAnalyzer):
         )
 
     def inspect(self, url: ParsedUrl, index: int = 0) -> list[Observation]:
+        if url.invalid or (url.scheme in {"http", "https"} and not url.host):
+            return [
+                self.clue(
+                    observation_id=f"invalid-link-{index}",
+                    title="This link could not be read",
+                    detail="The address is incomplete or uses a port that is not valid. Leave it closed.",
+                    evidence=url.raw,
+                    severity="medium",
+                )
+            ]
         if url.scheme in DANGEROUS_SCHEMES:
             return [
                 self.clue(
@@ -109,7 +121,8 @@ class UrlSignalAnalyzer(BaseAnalyzer):
             )
 
         if is_ip_host(host):
-            detail = "The link uses a numeric address, so there is no organization name to read."
+            shown = ip_display(host)
+            detail = f"The link uses a numeric address ({shown}), so there is no organization name to read."
             if sensitive:
                 detail += " The path also looks like a sign-in or account page."
             findings.append(
