@@ -18,6 +18,10 @@ def test_page_is_local_and_states_the_limit():
     assert "Assessment" in script
     assert "A low score is not a certificate of safety." in script
     assert "Lab tools and server options" in html
+    assert "Is this message trying to trick you?" in html
+    assert "The link is not opened." in html
+    assert "Live check is on." in html
+    assert "live: true" in script
 
 
 def test_meta_hides_secrets_and_analyze_does_not_store(tmp_path):
@@ -55,6 +59,36 @@ def test_meta_hides_secrets_and_analyze_does_not_store(tmp_path):
     assert not (tmp_path / "analyses.jsonl").exists()
 
 
+def test_live_check_stays_local_and_does_not_store(tmp_path):
+    settings = Settings(
+        allow_storage=True,
+        storage_path=tmp_path / "analyses.jsonl",
+        allow_lookups=True,
+        ai_api_key="super-secret-value",
+        threat_intel_url="https://reputation.example/check",
+        threat_intel_api_key="another-secret",
+    )
+    client = TestClient(create_app(settings))
+    response = client.post(
+        "/api/analyze",
+        json={
+            "content": "Please verify your password now.",
+            "remember": True,
+            "live": True,
+        },
+    )
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["verdict"] == "likely_phishing"
+    assert payload["stored"] is False
+    held = {item["id"]: item["status"] for item in payload["sources"]}
+    assert held["public_lookup"] == "skipped"
+    assert held["public_intel"] == "skipped"
+    assert held["threat_intel"] == "skipped"
+    assert held["optional_ai"] == "skipped"
+    assert not (tmp_path / "analyses.jsonl").exists()
+
+
 def test_blank_input_is_rejected(tmp_path):
     client = TestClient(create_app(Settings(storage_path=tmp_path / "analyses.jsonl")))
     response = client.post("/api/analyze", json={"content": "   "})
@@ -72,3 +106,16 @@ def test_home_page_loads():
     examples = client.get("/api/examples")
     ids = [item["id"] for item in examples.json()["examples"]]
     assert "phishing-email" in ids
+
+
+def test_search_files_point_to_the_live_page():
+    html = (PACKAGE_ROOT / "web" / "index.html").read_text(encoding="utf-8")
+    assert 'rel="canonical" href="https://phishlens-livid.vercel.app/"' in html
+    assert "check a suspicious link or message" in html
+    client = TestClient(create_app(Settings()))
+    robots = client.get("/robots.txt")
+    sitemap = client.get("/sitemap.xml")
+    assert robots.status_code == 200
+    assert "Sitemap: https://phishlens-livid.vercel.app/sitemap.xml" in robots.text
+    assert sitemap.status_code == 200
+    assert "https://phishlens-livid.vercel.app/" in sitemap.text
