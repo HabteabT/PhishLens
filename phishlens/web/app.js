@@ -23,6 +23,7 @@ let inputKind = "auto";
 let busy = false;
 let liveTimer = 0;
 let liveSeq = 0;
+let deepSeq = 0;
 
 const STATUS = {
   used: "Ran",
@@ -356,6 +357,7 @@ function setLiveNote(text) {
 function cancelLive() {
   window.clearTimeout(liveTimer);
   liveSeq += 1;
+  deepSeq += 1;
   setLiveNote(LIVE_HINT);
 }
 
@@ -397,14 +399,47 @@ async function liveAnalyze(reveal, seq) {
       return;
     }
     render(data);
-    setLiveNote("Local check finished. The link is not opened.");
+    setLiveNote("Local check finished. Checking public sources. The link is not opened.");
     if (reveal) revealResult();
+    deepAnalyze(reveal);
   } catch {
     if (seq !== liveSeq) return;
     showError("PhishLens isn't reachable. Start it and try again.");
     setLiveNote("PhishLens isn't reachable. Start it and try again.");
   } finally {
     if (seq === liveSeq) result.removeAttribute("aria-busy");
+  }
+}
+
+async function deepAnalyze(reveal) {
+  if (busy) return;
+  const text = content.value;
+  if (!text.trim() || (fileInput.files && fileInput.files[0])) return;
+  const seq = ++deepSeq;
+  try {
+    const response = await fetchReady("/api/analyze", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        content: text,
+        input_kind: inputKind,
+        remember: remember.checked,
+        live: false,
+      }),
+    });
+    if (seq !== deepSeq || content.value !== text) return;
+    const data = await readJson(response);
+    if (!response.ok) {
+      const detail = data && typeof data.detail === "string" ? data.detail : "The public checks did not finish.";
+      setLiveNote(detail);
+      return;
+    }
+    render(data);
+    setLiveNote("Public checks finished. A miss is not proof the message is safe.");
+    if (reveal) revealResult();
+  } catch {
+    if (seq !== deepSeq) return;
+    setLiveNote("Public checks did not finish. The local score still stands.");
   }
 }
 
@@ -580,8 +615,9 @@ async function loadMeta() {
     const reputation = meta.threat_intel_configured ? "Reputation on" : "Reputation off";
     const registration = meta.lookups_enabled ? "Registration on" : "Registration off";
     const list = meta.urlhaus_configured ? "List on" : "List off";
+    const google = meta.safe_browsing_configured ? "Google on" : "Google off";
     const labels = meta.training_enabled ? `${meta.training_examples} saved labels` : "Labels off";
-    checks.textContent = `${model} · ${reputation} · ${registration} · ${list} · ${labels}`;
+    checks.textContent = `${model} · ${reputation} · ${registration} · ${list} · ${google} · ${labels}`;
     if (!meta.storage_enabled) {
       remember.disabled = true;
       remember.checked = false;
@@ -593,8 +629,10 @@ async function loadMeta() {
     let notice = "Stays on this machine. Links are not opened.";
     if (meta.ai_configured || meta.threat_intel_configured) {
       notice = "A configured service receives this text or its links. Links are still not opened. Extra checks can raise the score and cannot lower it.";
+    } else if (meta.safe_browsing_configured) {
+      notice = "The link is not opened. Public checks send the domain name, and Google Safe Browsing receives the link text. These checks can raise the score and cannot lower it.";
     } else if (meta.lookups_enabled || meta.urlhaus_configured) {
-      notice = "The link is not opened. Registration lookup sends only the domain name. A list is queried only when a key is set. These checks can raise the score and cannot lower it.";
+      notice = "The link is not opened. Public checks send only the domain name to registration and certificate services. These checks can raise the score and cannot lower it.";
     }
     privacy.textContent = notice;
     if (privacyLead) privacyLead.textContent = notice;
