@@ -8,7 +8,10 @@ from __future__ import annotations
 
 import ipaddress
 import re
+import socket
 import unicodedata
+
+from phishlens.suffixes import registered_name
 
 # Official registrable domains. Used to avoid flagging that organization's own hosts.
 BRANDS: dict[str, frozenset[str]] = {
@@ -27,8 +30,32 @@ BRANDS: dict[str, frozenset[str]] = {
         }
     ),
     "apple": frozenset({"apple.com", "icloud.com"}),
-    "google": frozenset({"google.com", "gmail.com", "youtube.com"}),
-    "amazon": frozenset({"amazon.com", "amazon.co.uk", "amazon.de", "amazon.fr"}),
+    "google": frozenset(
+        {
+            "google.com",
+            "google.no",
+            "google.se",
+            "google.dk",
+            "google.fi",
+            "google.de",
+            "google.co.uk",
+            "gmail.com",
+            "youtube.com",
+        }
+    ),
+    "amazon": frozenset(
+        {
+            "amazon.com",
+            "amazon.no",
+            "amazon.se",
+            "amazon.co.uk",
+            "amazon.de",
+            "amazon.fr",
+            "amazon.it",
+            "amazon.es",
+            "amazon.nl",
+        }
+    ),
     "netflix": frozenset({"netflix.com"}),
     "facebook": frozenset({"facebook.com", "fb.com", "facebookmail.com"}),
     "instagram": frozenset({"instagram.com"}),
@@ -47,6 +74,13 @@ BRANDS: dict[str, frozenset[str]] = {
     "chase": frozenset({"chase.com"}),
     "wellsfargo": frozenset({"wellsfargo.com"}),
     "bankofamerica": frozenset({"bankofamerica.com"}),
+    "posten": frozenset({"posten.no"}),
+    "bring": frozenset({"bring.com", "bring.no"}),
+    "bankid": frozenset({"bankid.no"}),
+    "dnb": frozenset({"dnb.no"}),
+    "vipps": frozenset({"vipps.no", "vippsmobilepay.com"}),
+    "skatteetaten": frozenset({"skatteetaten.no"}),
+    "experian": frozenset({"experian.com", "experian.no"}),
 }
 
 ALL_OFFICIAL: frozenset[str] = frozenset().union(*BRANDS.values())
@@ -114,27 +148,6 @@ SUSPICIOUS_TOKENS: frozenset[str] = frozenset(
     }
 )
 
-MULTI_PART_SUFFIXES: frozenset[str] = frozenset(
-    {
-        "co.uk",
-        "org.uk",
-        "ac.uk",
-        "gov.uk",
-        "com.au",
-        "net.au",
-        "org.au",
-        "co.jp",
-        "com.br",
-        "com.mx",
-        "co.za",
-        "co.in",
-        "com.sg",
-        "co.nz",
-        "com.tr",
-        "co.kr",
-    }
-)
-
 CONFUSABLES = {
     "0": "o",
     "1": "l",
@@ -153,6 +166,13 @@ CONFUSABLES = {
     "һ": "h",
     "ј": "j",
     "ɡ": "g",
+    "ο": "o",
+    "ν": "v",
+    "ι": "i",
+    "κ": "k",
+    "τ": "t",
+    "υ": "u",
+    "α": "a",
 }
 
 
@@ -169,9 +189,35 @@ def is_ip_host(host: str) -> bool:
         return False
     try:
         ipaddress.ip_address(candidate)
+        return True
     except ValueError:
-        return False
-    return True
+        pass
+    packed = _packed_ipv4(candidate)
+    return packed is not None
+
+
+def ip_display(host: str) -> str:
+    candidate = host.strip().strip("[]")
+    packed = _packed_ipv4(candidate)
+    if packed is None:
+        return candidate
+    return socket.inet_ntoa(packed)
+
+
+def _packed_ipv4(candidate: str) -> bytes | None:
+    text = candidate.lower()
+    try:
+        if text.isdigit():
+            value = int(text, 10)
+        elif text.startswith("0x") and len(text) > 2:
+            value = int(text, 16)
+        else:
+            return None
+    except ValueError:
+        return None
+    if 0 <= value <= 0xFFFFFFFF:
+        return value.to_bytes(4, "big")
+    return None
 
 
 def decode_host(host: str) -> str:
@@ -185,26 +231,30 @@ def decode_host(host: str) -> str:
 
 
 def fold(text: str) -> str:
-    return "".join(CONFUSABLES.get(char, char) for char in text.lower())
+    normalized = unicodedata.normalize("NFKC", text).lower()
+    return "".join(CONFUSABLES.get(char, char) for char in normalized)
 
 
 def registrable_domain(host: str) -> str:
     decoded = decode_host(host)
     if not decoded or is_ip_host(decoded):
-        return decoded
-    labels = [label for label in decoded.split(".") if label]
-    if len(labels) < 2:
-        return decoded
-    if len(labels) >= 3 and ".".join(labels[-2:]) in MULTI_PART_SUFFIXES:
-        return ".".join(labels[-3:])
-    return ".".join(labels[-2:])
+        return ip_display(decoded) if decoded and is_ip_host(decoded) else decoded
+    return registered_name(decoded)
+
+
+def official_domain(brand: str, registered: str) -> bool:
+    if registered in BRANDS.get(brand, ()):
+        return True
+    if brand in {"amazon", "google"} and registered.split(".")[0] == brand:
+        return True
+    return False
 
 
 def host_list_status(host: str) -> str | None:
     if is_ip_host(host):
         return None
     registered = registrable_domain(host)
-    if registered in ALL_OFFICIAL:
+    if registered in ALL_OFFICIAL or any(official_domain(brand, registered) for brand in BRANDS):
         return "organization"
     if registered in INFRASTRUCTURE_DOMAINS:
         return "infrastructure"
@@ -274,7 +324,7 @@ def brand_hits(host: str) -> list[BrandHit]:
         key = (brand, reason)
         if key in seen:
             return
-        if registered in BRANDS[brand]:
+        if official_domain(brand, registered):
             return
         seen.add(key)
         hits.append(BrandHit(brand, reason, evidence))
@@ -291,7 +341,7 @@ def brand_hits(host: str) -> list[BrandHit]:
     folded_sld = fold(sld)
     if folded_sld not in infra_labels:
         for brand in BRANDS:
-            if registered in BRANDS[brand] or not folded_sld or folded_sld == brand:
+            if official_domain(brand, registered) or not folded_sld or folded_sld == brand:
                 continue
             if len(brand) >= 6 and levenshtein(folded_sld, brand) == 1:
                 add(brand, "typo", sld)
