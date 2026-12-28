@@ -57,7 +57,7 @@ python -m pytest
 
 PhishLens reads the URL, email, or message you paste. A capture file is a second input, and only when you attach one or use the fictional capture.
 
-- Local checks run on the machine where the app is running. They do not open the link, and they do not contact the site in the message. When registration lookup is on, the domain name is sent to the public registration service. That answer can raise the score and cannot lower it.
+- Local checks run on the machine where the app is running. They do not open the link, and they do not contact the site in the message. When public lookup is on, the domain name is sent to the registration service and to public certificate logs. Google Safe Browsing is asked only when a key is set. Those answers can raise the score and cannot lower it.
 - By default the paste is kept only for that request. It is not written to disk, and the page does not save it in browser storage.
 - A submission is stored only when storage is turned on and you opt in for that analysis. The saved row is the full text plus the time, verdict, and score, in `data/analyses.jsonl` on that server. That folder is gitignored.
 - An optional AI review sends the pasted text to the configured model only when an API key is set.

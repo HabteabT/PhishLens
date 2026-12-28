@@ -64,6 +64,7 @@ Do not enable HTTP client debug logs while a key is set. Those logs can print th
 | --- | --- | --- |
 | `PHISHLENS_ALLOW_LOOKUPS` | on | Send up to three domain names to the public registration service |
 | `PHISHLENS_URLHAUS_AUTH_KEY` | empty | Optional free key from [auth.abuse.ch](https://auth.abuse.ch/) |
+| `PHISHLENS_SAFE_BROWSING_KEY` | empty | Optional Google Safe Browsing key. Sends the link text to Google, and does not open the page |
 | `PHISHLENS_RATE_LIMIT` | 30 | Checks allowed from one address in a minute. `0` turns the limit off |
 
 The registration request uses the domain name only, for example `example.com`. The path and the rest of the message stay on this machine, and the link is not opened. A domain registered within 30 days adds a strong clue. An older registration is shown as a note and cannot lower the score. Set `PHISHLENS_ALLOW_LOOKUPS` to `false` to keep the check local.

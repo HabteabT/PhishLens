@@ -87,6 +87,10 @@ On when the app is started normally. Tests and a `Settings` object leave it off 
 
 If `PHISHLENS_URLHAUS_AUTH_KEY` is set, the same domain names are also sent to URLhaus. A listing is a serious clue. Not being listed adds nothing and is not a clearance.
 
+### Public sources (`public_intel`)
+
+When registration lookup is on, the same domain names are also checked in public Certificate Transparency logs. The first log is Cert Spotter. If that log does not answer, crt.sh is asked. A certificate first seen within 14 days is a strong clue. An older certificate is a note and adds no points. If `PHISHLENS_SAFE_BROWSING_KEY` is set, up to five links are sent to Google Safe Browsing. A hit is a serious clue. A miss adds nothing. The page itself is not opened.
+
 ### Reputation service (`threat_intel`)
 
 Off until both `PHISHLENS_THREAT_INTEL_URL` and `PHISHLENS_THREAT_INTEL_API_KEY` are set. The check sends up to five `http` or `https` links to that service. It does not request the link itself. A `{ "threat": true }` response is a serious clue. See [configuration.md](configuration.md).
