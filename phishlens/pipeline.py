@@ -24,6 +24,9 @@ from phishlens.reading import reading_facts
 from phishlens.storage import AnalysisStore, storage_note
 from phishlens.training import example_count
 
+# Live checks stay on the pasted text. Extra network checks wait for Analyze.
+LIVE_HOLD = {"public_lookup", "public_intel", "threat_intel", "optional_ai"}
+
 
 class Pipeline:
     def __init__(self, settings: Settings, analyzers: list[BaseAnalyzer] | None = None) -> None:
@@ -61,12 +64,20 @@ class Pipeline:
             ],
         }
 
-    def analyze(self, content: str, input_kind: str = "auto", remember: bool = False) -> AnalysisResult:
+    def analyze(
+        self,
+        content: str,
+        input_kind: str = "auto",
+        remember: bool = False,
+        live: bool = False,
+    ) -> AnalysisResult:
         text = content.strip()
         if not text:
             raise ValueError("Paste a link, email, or message first.")
         if len(text) > 20000:
             raise ValueError("That is too long. Submit 20,000 characters or fewer.")
+        if live:
+            remember = False
         prepared = prepare_text(text)
         kind = resolve_kind(prepared, input_kind)
         submission = Submission(
@@ -78,6 +89,14 @@ class Pipeline:
         observations = []
         sources = []
         for analyzer in self.analyzers:
+            if live and analyzer.id in LIVE_HOLD:
+                sources.append(
+                    analyzer.report(
+                        "skipped",
+                        "Held for Analyze. The live check uses the pasted text only. Links were not opened.",
+                    )
+                )
+                continue
             source, found = analyzer.run(submission)
             sources.append(source)
             observations.extend(found)

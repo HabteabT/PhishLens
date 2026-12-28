@@ -24,6 +24,7 @@ class AnalyzeRequest(BaseModel):
     content: str = Field(max_length=20000)
     input_kind: str = "auto"
     remember: bool = False
+    live: bool = False
 
 
 class SampleCaptureRequest(BaseModel):
@@ -97,7 +98,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if body.input_kind not in {"auto", "url", "email", "message"}:
             raise HTTPException(status_code=400, detail="Choose auto, link, email, or message.")
         try:
-            return pipeline.analyze(body.content, body.input_kind, body.remember)
+            return pipeline.analyze(body.content, body.input_kind, body.remember, body.live)
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
