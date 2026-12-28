@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 
 from phishlens.analyzers.base import BaseAnalyzer, Submission
-from phishlens.brands import BRANDS, brand_hits, brands_in_text, fold, registrable_domain
+from phishlens.brands import BRANDS, brand_hits, brands_in_text, fold, official_domain, registrable_domain
 from phishlens.extract import domain_of, split_mailbox
 from phishlens.models import Observation, SourceReport
 
@@ -50,7 +50,7 @@ class EmailStructureAnalyzer(BaseAnalyzer):
                     )
                 )
             for brand in brands_in_text(display_name):
-                if registrable_domain(from_domain) not in BRANDS[brand]:
+                if not official_domain(brand, registrable_domain(from_domain)):
                     shown = _original_brand(display_name, brand)
                     findings.append(
                         self.clue(
@@ -83,6 +83,36 @@ class EmailStructureAnalyzer(BaseAnalyzer):
                         severity="medium",
                     )
                 )
+        auth = " ".join(
+            part
+            for part in (
+                headers.get("authentication-results", ""),
+                headers.get("received-spf", ""),
+            )
+            if part
+        ).lower()
+        if auth:
+            failed = []
+            if re.search(r"\bspf\s*=\s*(fail|softfail|permerror)\b", auth) or auth.startswith("fail"):
+                failed.append("SPF")
+            if re.search(r"\bdkim\s*=\s*(fail|permerror)\b", auth):
+                failed.append("DKIM")
+            if re.search(r"\bdmarc\s*=\s*(fail|permerror)\b", auth):
+                failed.append("DMARC")
+            if failed:
+                names = ", ".join(failed)
+                findings.append(
+                    self.clue(
+                        observation_id="auth-fail",
+                        title="The pasted mail check did not pass",
+                        detail=(
+                            f"The authentication line reports a failure for {names}. "
+                            "That result came with the message. PhishLens did not query the mail server itself."
+                        ),
+                        evidence=auth[:180],
+                        severity="medium",
+                    )
+                )
         if not findings:
             return self.report("used", "Read the From header and did not find a mismatch."), []
-        return self.report("used", "Compared the display name, From address, and Reply-To address."), findings
+        return self.report("used", "Compared the display name, From address, Reply-To address, and any pasted authentication line."), findings
