@@ -10,6 +10,7 @@ from phishlens.analyzers.blocklist import BlocklistAnalyzer
 from phishlens.analyzers.email_structure import EmailStructureAnalyzer
 from phishlens.analyzers.link_mismatch import LinkMismatchAnalyzer
 from phishlens.analyzers.optional_ai import OptionalAIAnalyzer
+from phishlens.analyzers.public_intel import PublicIntelAnalyzer
 from phishlens.analyzers.public_lookup import PublicLookupAnalyzer
 from phishlens.analyzers.text_signals import TextSignalAnalyzer
 from phishlens.analyzers.threat_intel import ThreatIntelAnalyzer
@@ -25,6 +26,7 @@ def build_analyzers(settings: Settings) -> list[BaseAnalyzer]:
         TextSignalAnalyzer(),
         BlocklistAnalyzer(settings),
         PublicLookupAnalyzer(settings),
+        PublicIntelAnalyzer(settings),
         ThreatIntelAnalyzer(settings),
         OptionalAIAnalyzer(settings),
     ]

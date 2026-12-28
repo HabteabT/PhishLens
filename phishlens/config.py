@@ -65,6 +65,7 @@ class Settings:
     training_path: Path = field(default_factory=lambda: REPO_ROOT / "data" / "training.jsonl")
     allow_lookups: bool = False
     urlhaus_auth_key: str = ""
+    safe_browsing_key: str = ""
     rate_limit_per_minute: int = 0
     web_dir: Path = field(default_factory=lambda: PACKAGE_ROOT / "web")
 
@@ -92,6 +93,7 @@ def load_settings() -> Settings:
         training_path=_path("PHISHLENS_TRAINING_PATH", REPO_ROOT / "data" / "training.jsonl"),
         allow_lookups=_flag("PHISHLENS_ALLOW_LOOKUPS", True),
         urlhaus_auth_key=os.environ.get("PHISHLENS_URLHAUS_AUTH_KEY", "").strip(),
+        safe_browsing_key=os.environ.get("PHISHLENS_SAFE_BROWSING_KEY", "").strip(),
         rate_limit_per_minute=_rate_limit(),
         web_dir=PACKAGE_ROOT / "web",
     )

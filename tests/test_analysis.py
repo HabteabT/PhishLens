@@ -339,6 +339,29 @@ def test_extra_analyzer_can_be_registered(tmp_path):
     assert result.verdict == "low"
 
 
+def _quiet_intel_client():
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.url.host == "api.certspotter.com"
+        assert request.url.params["domain"]
+        assert "http" not in str(request.url)
+        return httpx.Response(200, json=[])
+
+    return httpx.Client(transport=httpx.MockTransport(handler))
+
+
+def _with_lookup_clients(settings, lookup_client, intel_client=None):
+    intel = intel_client or _quiet_intel_client()
+    built = []
+    for item in build_analyzers(settings):
+        if item.id == "public_lookup":
+            built.append(type(item)(settings, client=lookup_client))
+        elif item.id == "public_intel":
+            built.append(type(item)(settings, client=intel))
+        else:
+            built.append(item)
+    return built
+
+
 def _lookup_client(rdap_status, rdap_body, list_status=200, list_body=None):
     def handler(request: httpx.Request) -> httpx.Response:
         if request.url.host == "rdap.org":
@@ -362,10 +385,7 @@ def test_registration_lookup_can_raise_the_score_and_cannot_lower_it(tmp_path):
         storage_path=tmp_path / "analyses.jsonl",
     )
     client = _lookup_client(200, {"events": [{"eventAction": "registration", "eventDate": young}]})
-    analyzers = [
-        type(item)(settings, client=client) if item.id == "public_lookup" else item
-        for item in build_analyzers(settings)
-    ]
+    analyzers = _with_lookup_clients(settings, client)
     raised = Pipeline(settings, analyzers).analyze("https://new-shop.net/login")
     assert any(item.id == "new-domain-new-shop-net" for item in raised.observations)
     assert raised.score >= SEVERITY_WEIGHTS["medium"]
@@ -375,20 +395,14 @@ def test_registration_lookup_can_raise_the_score_and_cannot_lower_it(tmp_path):
         {"events": [{"eventAction": "registration", "eventDate": "1999-03-04T00:00:00Z"}]},
         list_body={"query_status": "ok"},
     )
-    analyzers = [
-        type(item)(settings, client=client) if item.id == "public_lookup" else item
-        for item in build_analyzers(settings)
-    ]
+    analyzers = _with_lookup_clients(settings, client)
     listed = Pipeline(settings, analyzers).analyze("https://notes.net/class")
     assert any(item.severity == "high" and item.source_id == "public_lookup" for item in listed.observations)
     assert listed.verdict == "likely_phishing"
     assert any(item.title == "Registered on 4 March 1999" for item in listed.observations)
 
     missing = _lookup_client(404, {"errorCode": 404})
-    analyzers = [
-        type(item)(settings, client=missing) if item.id == "public_lookup" else item
-        for item in build_analyzers(settings)
-    ]
+    analyzers = _with_lookup_clients(settings, missing)
     unknown = Pipeline(settings, analyzers).analyze("https://missing.net/page")
     assert any(item.id == "unregistered-missing-net" for item in unknown.observations)
     assert unknown.score < SEVERITY_WEIGHTS["high"]
