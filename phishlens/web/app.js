@@ -13,12 +13,16 @@ const sampleButton = document.querySelector("#sample");
 const fileInput = document.querySelector("#capture");
 const fileNote = document.querySelector("#file-note");
 const checks = document.querySelector("#checks");
+const liveNote = document.querySelector("#live-note");
 const FILE_HINT = "Export a pcap or pcapng from Wireshark. Up to 8 MB. Read once, then discarded.";
+const LIVE_HINT = "Live check is on. Paste, and the score updates. The link is not opened.";
 let metaState = { training_enabled: false };
 const kindButtons = Array.from(document.querySelectorAll("[data-kind]"));
 
 let inputKind = "auto";
 let busy = false;
+let liveTimer = 0;
+let liveSeq = 0;
 
 const STATUS = {
   used: "Ran",
@@ -345,7 +349,67 @@ async function fetchReady(url, options) {
   throw lastError;
 }
 
+function setLiveNote(text) {
+  if (liveNote) liveNote.textContent = text;
+}
+
+function cancelLive() {
+  window.clearTimeout(liveTimer);
+  liveSeq += 1;
+  setLiveNote(LIVE_HINT);
+}
+
+function scheduleLive(reveal) {
+  window.clearTimeout(liveTimer);
+  const seq = ++liveSeq;
+  if (fileInput.files && fileInput.files[0]) return;
+  if (!content.value.trim()) {
+    setLiveNote(LIVE_HINT);
+    showEmpty();
+    return;
+  }
+  setLiveNote("Checking the pasted text...");
+  liveTimer = window.setTimeout(() => liveAnalyze(reveal, seq), 450);
+}
+
+async function liveAnalyze(reveal, seq) {
+  if (busy || seq !== liveSeq) return;
+  const text = content.value;
+  if (!text.trim() || (fileInput.files && fileInput.files[0])) return;
+  result.setAttribute("aria-busy", "true");
+  try {
+    const response = await fetchReady("/api/analyze", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        content: text,
+        input_kind: inputKind,
+        remember: false,
+        live: true,
+      }),
+    });
+    if (seq !== liveSeq) return;
+    const data = await readJson(response);
+    if (!response.ok) {
+      const detail = data && typeof data.detail === "string" ? data.detail : "Check the text and try again.";
+      showError(detail);
+      setLiveNote(detail);
+      return;
+    }
+    render(data);
+    setLiveNote("Local check finished. The link is not opened.");
+    if (reveal) revealResult();
+  } catch {
+    if (seq !== liveSeq) return;
+    showError("PhishLens isn't reachable. Start it and try again.");
+    setLiveNote("PhishLens isn't reachable. Start it and try again.");
+  } finally {
+    if (seq === liveSeq) result.removeAttribute("aria-busy");
+  }
+}
+
 function begin() {
+  cancelLive();
   busy = true;
   submit.disabled = true;
   sampleButton.disabled = true;
@@ -462,10 +526,19 @@ async function useFictionalCapture() {
 }
 
 kindButtons.forEach((button) => {
-  button.addEventListener("click", () => setKind(button.dataset.kind));
+  button.addEventListener("click", () => {
+    setKind(button.dataset.kind);
+    scheduleLive(false);
+  });
 });
 
-content.addEventListener("input", updateCount);
+content.addEventListener("input", () => {
+  updateCount();
+  scheduleLive(false);
+});
+content.addEventListener("paste", () => {
+  window.setTimeout(() => scheduleLive(true), 0);
+});
 content.addEventListener("keydown", (event) => {
   if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
     event.preventDefault();
@@ -474,6 +547,7 @@ content.addEventListener("keydown", (event) => {
 });
 
 document.querySelector("#clear").addEventListener("click", () => {
+  cancelLive();
   content.value = "";
   fileInput.value = "";
   fileNote.textContent = FILE_HINT;
@@ -489,6 +563,7 @@ fileInput.addEventListener("change", () => {
   fileNote.textContent = file
     ? `${file.name}, ${file.size} bytes. It will be read for this request and not saved.`
     : FILE_HINT;
+  if (file) cancelLive();
 });
 
 form.addEventListener("submit", (event) => {
@@ -540,6 +615,7 @@ async function loadExamples() {
         updateCount();
         setKind("auto");
         content.focus();
+        scheduleLive(true);
       });
       examples.append(button);
     });
