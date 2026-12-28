@@ -7,15 +7,32 @@ import re
 import urllib.parse
 from dataclasses import dataclass
 
-HEADER_NAMES = ("from", "to", "subject", "reply-to", "return-path", "date")
-HEADER_LINE = re.compile(
-    rf"(?i)^({'|'.join(HEADER_NAMES)}):\s*(.*)$"
+HEADER_NAMES = (
+    "from",
+    "to",
+    "subject",
+    "reply-to",
+    "return-path",
+    "date",
+    "sender",
+    "cc",
+    "authentication-results",
+    "received-spf",
+    "dkim-signature",
+    "content-type",
+    "content-transfer-encoding",
+    "mime-version",
 )
-HREF_RE = re.compile(r"""href\s*=\s*["']([^"']+)["']""", re.I)
+HEADER_LINE = re.compile(rf"(?i)^({'|'.join(HEADER_NAMES)}):\s*(.*)$")
+ANY_HEADER = re.compile(r"(?i)^[a-z0-9-]+:\s+\S")
+HREF_RE = re.compile(
+    r"""href\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s>]+))""",
+    re.I,
+)
 MARKDOWN_URL_RE = re.compile(r"""\[[^\]]+\]\((https?://[^)\s]+)\)""", re.I)
 RAW_URL_RE = re.compile(r"""https?://[^\s<>"'`]+|www\.[^\s<>"'`]+""", re.I)
 ANCHOR_RE = re.compile(
-    r"""<a\s+[^>]*href\s*=\s*["']([^"']+)["'][^>]*>(.*?)</a>""",
+    r"""<a\s+[^>]*href\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s>]+))[^>]*>(.*?)</a>""",
     re.I | re.S,
 )
 MARKDOWN_PAIR_RE = re.compile(r"\[([^\]]+)\]\((https?://[^)\s]+)\)", re.I)
@@ -26,6 +43,7 @@ ANGLE_PAIR_RE = re.compile(
 SCHEME_RE = re.compile(r"^[a-z][a-z0-9+.-]*://", re.I)
 DOMAIN_RE = re.compile(r"^(?:[a-z0-9-]+\.)+[a-z]{2,}(?:[/?#].*)?$", re.I)
 TRAILING = ".,);]>'\"”’"
+MAX_URLS = 40
 
 
 @dataclass
@@ -35,6 +53,7 @@ class ParsedUrl:
     host: str
     path: str
     username: str | None
+    invalid: bool = False
 
     @property
     def display(self) -> str:
@@ -65,6 +84,15 @@ def _clean_candidate(raw: str) -> str:
     return raw.strip().strip("<>").rstrip(TRAILING)
 
 
+def _href_value(match: tuple[str, ...] | str) -> str:
+    if isinstance(match, str):
+        return match
+    for part in match:
+        if part:
+            return part
+    return ""
+
+
 def parse_url(raw: str) -> ParsedUrl | None:
     value = _clean_candidate(raw)
     if not value or any(char.isspace() for char in value):
@@ -74,16 +102,37 @@ def parse_url(raw: str) -> ParsedUrl | None:
         scheme = lowered.split(":", 1)[0]
         return ParsedUrl(raw=value, scheme=scheme, host="", path="", username=None)
     assumed_https = False
+    looks_like_url = bool(SCHEME_RE.match(value) or DOMAIN_RE.match(value) or lowered.startswith("www."))
     if not SCHEME_RE.match(value):
-        if not DOMAIN_RE.match(value):
+        if not DOMAIN_RE.match(value) and not lowered.startswith("www."):
+            if looks_like_url or "://" in value:
+                return ParsedUrl(raw=value, scheme="", host="", path="", username=None, invalid=True)
             return None
         value = "https://" + value
         assumed_https = True
-    parsed = urllib.parse.urlparse(value)
+    try:
+        parsed = urllib.parse.urlparse(value)
+        host = (parsed.hostname or "").lower()
+        _ = parsed.port
+    except ValueError:
+        return ParsedUrl(
+            raw=_clean_candidate(raw),
+            scheme=(value.split(":", 1)[0].lower() if ":" in value else ""),
+            host="",
+            path="",
+            username=None,
+            invalid=True,
+        )
     scheme = "https" if assumed_https else (parsed.scheme or "").lower()
-    host = (parsed.hostname or "").lower()
     if scheme in {"http", "https"} and not host:
-        return None
+        return ParsedUrl(
+            raw=_clean_candidate(raw),
+            scheme=scheme,
+            host="",
+            path="",
+            username=None,
+            invalid=True,
+        )
     username = parsed.username or None
     return ParsedUrl(
         raw=_clean_candidate(raw),
@@ -98,7 +147,10 @@ def looks_like_single_url(text: str) -> bool:
     stripped = text.strip()
     if not stripped or any(char.isspace() for char in stripped):
         return False
-    return parse_url(stripped) is not None
+    if SCHEME_RE.match(stripped) or stripped.lower().startswith("www."):
+        return True
+    parsed = parse_url(stripped)
+    return parsed is not None and not parsed.invalid
 
 
 def extract_urls(content: str) -> list[ParsedUrl]:
@@ -106,7 +158,7 @@ def extract_urls(content: str) -> list[ParsedUrl]:
     stripped = content.strip()
     if looks_like_single_url(stripped):
         candidates.append(stripped)
-    candidates.extend(HREF_RE.findall(content))
+    candidates.extend(_href_value(item) for item in HREF_RE.findall(content))
     candidates.extend(MARKDOWN_URL_RE.findall(content))
     candidates.extend(RAW_URL_RE.findall(content))
     found: list[ParsedUrl] = []
@@ -120,6 +172,8 @@ def extract_urls(content: str) -> list[ParsedUrl]:
             continue
         seen.add(key)
         found.append(parsed)
+        if len(found) >= MAX_URLS:
+            break
     return found
 
 
@@ -138,7 +192,9 @@ def link_pairs(content: str) -> list[tuple[str, str]]:
         seen.add(key)
         pairs.append(key)
 
-    for href, inner in ANCHOR_RE.findall(content):
+    for match in ANCHOR_RE.findall(content):
+        href = _href_value(match[:3])
+        inner = match[3]
         add(inner, href)
     for visible, href in MARKDOWN_PAIR_RE.findall(content):
         add(visible, href)
@@ -150,22 +206,39 @@ def link_pairs(content: str) -> list[tuple[str, str]]:
 def parse_headers(content: str) -> dict[str, str]:
     headers: dict[str, str] = {}
     started = False
-    for line in content.splitlines():
+    current = ""
+    lines = content.splitlines()
+    start_at = _header_start(lines)
+    for line in lines[start_at:]:
         if not line.strip():
             if started:
                 break
             continue
+        if started and (line.startswith(" ") or line.startswith("\t")) and current:
+            headers[current] = (headers[current] + " " + line.strip()).strip()
+            continue
         match = HEADER_LINE.match(line)
         if match:
             started = True
-            headers[match.group(1).lower()] = match.group(2).strip()
+            current = match.group(1).lower()
+            headers[current] = match.group(2).strip()
             continue
-        if started and (line.startswith(" ") or line.startswith("\t")):
+        if started and ANY_HEADER.match(line):
+            current = ""
             continue
         break
     if "from" not in headers or "@" not in headers["from"]:
         return {}
     return headers
+
+
+def _header_start(lines: list[str]) -> int:
+    for index, line in enumerate(lines[:40]):
+        if HEADER_LINE.match(line) and line.lower().startswith("from:"):
+            return index
+        if line.lower().startswith("from:") and "@" in line:
+            return index
+    return 0
 
 
 def split_mailbox(value: str) -> tuple[str, str]:
