@@ -437,3 +437,124 @@ def test_meta_does_not_reveal_the_list_key(tmp_path):
     assert body["urlhaus_configured"] is True
     assert body["fetches_submitted_urls"] is False
     assert "list-key" not in meta.text
+
+
+def test_public_intel_can_raise_the_score_and_cannot_lower_it(tmp_path):
+    young = (datetime.now(timezone.utc) - timedelta(days=2)).strftime("%Y-%m-%dT00:00:00")
+    settings = Settings(
+        allow_lookups=True,
+        safe_browsing_key="google-key",
+        storage_path=tmp_path / "analyses.jsonl",
+    )
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.host == "api.certspotter.com":
+            assert request.url.params["domain"] == "fresh-login.net"
+            assert request.url.params["include_subdomains"] == "false"
+            return httpx.Response(200, json=[{"not_before": young}])
+        assert request.url.host == "safebrowsing.googleapis.com"
+        assert request.url.params["key"] == "google-key"
+        body = request.content.decode("utf-8")
+        assert "https://fresh-login.net/login" in body
+        return httpx.Response(
+            200,
+            json={
+                "matches": [
+                    {
+                        "threatType": "SOCIAL_ENGINEERING",
+                        "threat": {"url": "https://fresh-login.net/login"},
+                    }
+                ]
+            },
+        )
+
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+    analyzers = [
+        type(item)(settings, client=client) if item.id == "public_intel" else item
+        for item in build_analyzers(settings)
+    ]
+    # Keep registration offline in this test.
+    analyzers = [
+        type(item)(settings, client=_lookup_client(200, {"events": []}))
+        if item.id == "public_lookup"
+        else item
+        for item in analyzers
+    ]
+    raised = Pipeline(settings, analyzers).analyze("https://fresh-login.net/login")
+    assert any(item.id.startswith("new-cert-") for item in raised.observations)
+    assert any(item.id.startswith("safebrowsing-") for item in raised.observations)
+    assert raised.verdict == "likely_phishing"
+
+    def quiet(request: httpx.Request) -> httpx.Response:
+        if request.url.host == "api.certspotter.com":
+            return httpx.Response(200, json=[{"not_before": "2012-01-01T00:00:00"}])
+        return httpx.Response(200, json={})
+
+    quiet_client = httpx.Client(transport=httpx.MockTransport(quiet))
+    quiet_analyzers = [
+        type(item)(settings, client=quiet_client) if item.id == "public_intel" else item
+        for item in build_analyzers(settings)
+    ]
+    quiet_analyzers = [
+        type(item)(settings, client=_lookup_client(200, {"events": []}))
+        if item.id == "public_lookup"
+        else item
+        for item in quiet_analyzers
+    ]
+    ordinary = Pipeline(settings, quiet_analyzers).analyze("https://notes.net/class")
+    assert ordinary.verdict == "low"
+    assert all(item.severity != "high" or item.source_id != "public_intel" for item in ordinary.observations)
+
+    hidden = TestClient(create_app_for_secret(tmp_path))
+    meta = hidden.get("/api/meta")
+    assert meta.json()["safe_browsing_configured"] is True
+    assert "google-key" not in meta.text
+
+
+def create_app_for_secret(tmp_path):
+    from phishlens.api import create_app
+
+    return create_app(
+        Settings(
+            allow_lookups=True,
+            safe_browsing_key="google-key",
+            storage_path=tmp_path / "secret.jsonl",
+        )
+    )
+
+
+def test_certificate_lookup_falls_back_when_the_first_log_fails(tmp_path):
+    settings = Settings(allow_lookups=True, storage_path=tmp_path / "analyses.jsonl")
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.host == "api.certspotter.com":
+            return httpx.Response(502, text="no")
+        assert request.url.host == "crt.sh"
+        assert request.url.params["q"] == "notes.net"
+        return httpx.Response(200, json=[{"not_before": "2012-01-01T00:00:00"}])
+
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+    analyzers = [
+        type(item)(settings, client=client) if item.id == "public_intel" else item
+        for item in build_analyzers(settings)
+    ]
+    analyzers = [
+        type(item)(settings, client=_lookup_client(200, {"events": []}))
+        if item.id == "public_lookup"
+        else item
+        for item in analyzers
+    ]
+    result = Pipeline(settings, analyzers).analyze("https://notes.net/class")
+    source = next(item for item in result.sources if item.id == "public_intel")
+    assert source.status == "used"
+    assert any(item.id == "cert-notes-net" for item in result.observations)
+    assert result.verdict == "low"
+
+
+def test_risky_suffix_and_hyphen_names_are_clues(tmp_path):
+    checker, _settings = pipeline(tmp_path)
+    risky = checker.analyze("https://secure-login.account-update.zip/verify")
+    assert any(item.id.startswith("risky-tld-") for item in risky.observations)
+    assert risky.verdict in {"suspicious", "likely_phishing"}
+    hyphen = checker.analyze("https://paypal-secure-login-update.com/account")
+    assert hyphen.verdict == "likely_phishing"
