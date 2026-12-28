@@ -1,8 +1,10 @@
 # PhishLens
 
-PhishLens is an open-source decision-support tool for suspicious links, emails, and messages. Paste something you are unsure about. It lists the clues it can see, then gives a separate assessment: **Low risk**, **Suspicious**, or **Likely phishing**.
+PhishLens helps you pause before you click. Paste a link, an email, or a message. It shows the clues it can see, then a score: **Low risk**, **Suspicious**, or **Likely phishing**.
 
-The result is decision support, not proof that a message is safe or malicious. A low-risk result does not mean a message is safe. A high score is not proof of an attack. Confirm anything important through a channel you already trust.
+Try it here: [https://phishlens-livid.vercel.app](https://phishlens-livid.vercel.app)
+
+A low score does not mean the message is safe. A high score is not proof of an attack. If something matters, check it through a channel you already trust.
 
 ## What you can do
 
