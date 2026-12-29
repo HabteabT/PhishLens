@@ -56,8 +56,9 @@ def reading_facts(submission: Submission, observations: list[Observation]) -> li
 def _link_fact(raw: str, scheme: str, host: str) -> str:
     shown_host = host or "no host"
     shown_scheme = scheme or "an unknown scheme"
-    line = f"Host {shown_host}, scheme {shown_scheme}."
     registered = registrable_domain(host) if host else ""
+    site = registered or shown_host
+    line = f"The site in this address is {site}. Host {shown_host}, scheme {shown_scheme}."
     if host in SHORTENERS or registered in SHORTENERS:
         line += f" {shown_host} is a shortener, so the final site is not written in the address."
     try:

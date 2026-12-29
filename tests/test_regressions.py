@@ -16,6 +16,12 @@ def checker(tmp_path):
     return Pipeline(Settings(storage_path=tmp_path / "analyses.jsonl"))
 
 
+def test_reading_names_the_site_in_the_address(tmp_path):
+    result = checker(tmp_path).analyze("https://login.paypa1-secure.example/verify")
+    assert any("The site in this address is paypa1-secure.example" in fact for fact in result.facts)
+    assert any("No link in this paste was opened" in fact for fact in result.facts)
+
+
 def test_outlook_lookalike_is_flagged_and_real_hosts_stay_low(tmp_path):
     pipe = checker(tmp_path)
     lookalike = pipe.analyze("https://outlook-secure.example/login")
