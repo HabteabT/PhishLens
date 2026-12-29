@@ -268,6 +268,14 @@ def host_list_status(host: str) -> str | None:
     return None
 
 
+def _near_brand(label: str, brand: str) -> bool:
+    if levenshtein(label, brand) == 1:
+        return True
+    # rn is a common stand-in for m, as in arnazon for amazon.
+    squashed = label.replace("rn", "m")
+    return squashed != label and levenshtein(squashed, brand) <= 1
+
+
 def levenshtein(left: str, right: str) -> int:
     if left == right:
         return 0
@@ -350,7 +358,7 @@ def brand_hits(host: str) -> list[BrandHit]:
         for brand in BRANDS:
             if official_domain(brand, registered) or not folded_sld or folded_sld == brand:
                 continue
-            if len(brand) >= 6 and levenshtein(folded_sld, brand) == 1:
+            if len(brand) >= 6 and _near_brand(folded_sld, brand):
                 add(brand, "typo", sld)
             elif (
                 len(brand) >= 6
@@ -370,7 +378,7 @@ def brand_hits(host: str) -> list[BrandHit]:
         for brand in BRANDS:
             if brand in folded_parts:
                 add(brand, "token", label)
-            elif len(brand) >= 6 and any(levenshtein(part, brand) == 1 for part in folded_parts):
+            elif len(brand) >= 6 and any(_near_brand(part, brand) for part in folded_parts):
                 add(brand, "typo", label)
 
     return hits

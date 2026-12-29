@@ -16,6 +16,11 @@ def checker(tmp_path):
     return Pipeline(Settings(storage_path=tmp_path / "analyses.jsonl"))
 
 
+def test_rn_lookalike_of_amazon_is_flagged(tmp_path):
+    result = checker(tmp_path).analyze("https://arnazon.com/login")
+    assert result.verdict == "likely_phishing"
+
+
 def test_brand_glued_into_a_longer_name_is_flagged(tmp_path):
     result = checker(tmp_path).analyze("https://paypalsecure.com/login")
     assert result.verdict == "likely_phishing"
