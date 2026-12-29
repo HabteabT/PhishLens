@@ -17,11 +17,13 @@ class Submission:
         kind: str,
         urls: list[ParsedUrl],
         headers: dict[str, str],
+        url_total: int | None = None,
     ) -> None:
         self.content = content
         self.kind = kind
         self.urls = urls
         self.headers = headers
+        self.url_total = len(urls) if url_total is None else url_total
 
 
 class BaseAnalyzer:

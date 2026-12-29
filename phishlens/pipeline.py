@@ -6,7 +6,7 @@ from phishlens.analyzers import build_analyzers
 from phishlens.analyzers.base import BaseAnalyzer, Submission
 from phishlens.config import Settings
 from phishlens import __version__
-from phishlens.extract import extract_urls, parse_headers, resolve_kind
+from phishlens.extract import bounded_urls, extract_urls, parse_headers, resolve_kind
 from phishlens.normalize import prepare_text
 from phishlens.models import AnalysisResult
 from phishlens.scoring import (
@@ -81,11 +81,13 @@ class Pipeline:
             remember = False
         prepared = prepare_text(text)
         kind = resolve_kind(prepared, input_kind)
+        found_urls = extract_urls(prepared)
         submission = Submission(
             content=prepared,
             kind=kind,
-            urls=extract_urls(prepared),
+            urls=bounded_urls(found_urls),
             headers=parse_headers(prepared),
+            url_total=len(found_urls),
         )
         observations = []
         sources = []

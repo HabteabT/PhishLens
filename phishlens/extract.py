@@ -45,6 +45,8 @@ SCHEME_RE = re.compile(r"^[a-z][a-z0-9+.-]*://", re.I)
 DOMAIN_RE = re.compile(r"^(?:[a-z0-9-]+\.)+[a-z]{2,}(?:[/?#].*)?$", re.I)
 TRAILING = ".,);]>'\"”’"
 MAX_URLS = 40
+SCAN_URLS = 80
+TAIL_URLS = 12
 
 
 @dataclass
@@ -174,9 +176,50 @@ def extract_urls(content: str) -> list[ParsedUrl]:
             continue
         seen.add(key)
         found.append(parsed)
-        if len(found) >= MAX_URLS:
+        if len(found) >= SCAN_URLS:
             break
     return found
+
+
+def bounded_urls(found: list[ParsedUrl]) -> list[ParsedUrl]:
+    """Keep a bounded set, and keep a later lookalike instead of only the first links."""
+    if len(found) <= MAX_URLS:
+        return found
+    interesting: list[ParsedUrl] = []
+    ordinary: list[ParsedUrl] = []
+    for url in found:
+        if _looks_interesting(url):
+            interesting.append(url)
+        else:
+            ordinary.append(url)
+    chosen: list[ParsedUrl] = []
+    seen: set[str] = set()
+
+    def take(url: ParsedUrl) -> None:
+        key = url.raw.lower()
+        if key in seen or len(chosen) >= MAX_URLS:
+            return
+        seen.add(key)
+        chosen.append(url)
+
+    for url in interesting:
+        take(url)
+    head = MAX_URLS - TAIL_URLS
+    for url in ordinary[:head] + ordinary[-TAIL_URLS:]:
+        take(url)
+    for url in ordinary:
+        take(url)
+    return chosen
+
+
+def _looks_interesting(url: ParsedUrl) -> bool:
+    from phishlens.brands import brand_hits
+
+    host = url.host or ""
+    if host and brand_hits(host):
+        return True
+    blob = f"{host} {url.path}".lower()
+    return any(token in blob for token in ("login", "signin", "password", "verify", "secure", "account", "wallet"))
 
 
 def link_pairs(content: str) -> list[tuple[str, str]]:

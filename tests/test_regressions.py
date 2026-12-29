@@ -16,6 +16,12 @@ def checker(tmp_path):
     return Pipeline(Settings(storage_path=tmp_path / "analyses.jsonl"))
 
 
+def test_urgent_inside_another_word_stays_low(tmp_path):
+    result = checker(tmp_path).analyze("The insurgent group was mentioned in class.")
+    assert result.verdict == "low"
+    assert not any(item.id == "urgency" for item in result.observations)
+
+
 def test_verification_code_delivery_stays_low(tmp_path):
     result = checker(tmp_path).analyze("Your verification code is 482193. Do not share it.")
     assert result.verdict == "low"
@@ -60,6 +66,13 @@ def test_link_after_ten_harmless_ones_is_still_checked(tmp_path):
     harmless = " ".join(f"https://n{index}.example/page" for index in range(10))
     result = checker(tmp_path).analyze(harmless + " https://paypa1.com/login")
     assert result.verdict == "likely_phishing"
+
+
+def test_link_after_forty_harmless_ones_is_still_checked(tmp_path):
+    harmless = " ".join(f"https://note{index}.example/page" for index in range(40))
+    result = checker(tmp_path).analyze(harmless + " https://paypa1.com/login")
+    assert result.verdict == "likely_phishing"
+    assert any(item.id == "url-limit" for item in result.observations)
 
 
 def test_hidden_and_fullwidth_letters_are_read(tmp_path):

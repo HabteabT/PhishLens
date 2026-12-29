@@ -52,12 +52,12 @@ class UrlSignalAnalyzer(BaseAnalyzer):
         checked = submission.urls[:MAX_URLS]
         for index, url in enumerate(checked):
             findings.extend(self.inspect(url, index))
-        if len(submission.urls) > MAX_URLS:
+        if submission.url_total > MAX_URLS:
             findings.append(
                 self.clue(
                     observation_id="url-limit",
-                    title=f"Only the first {MAX_URLS} links were checked",
-                    detail="Extra links were left out so one very long message cannot crowd the result.",
+                    title=f"Only {MAX_URLS} of {submission.url_total} links were checked",
+                    detail="A later lookalike is kept when one is found. Extra ordinary links were left out so one very long message cannot crowd the result.",
                     severity="info",
                 )
             )
