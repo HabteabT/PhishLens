@@ -16,6 +16,13 @@ def checker(tmp_path):
     return Pipeline(Settings(storage_path=tmp_path / "analyses.jsonl"))
 
 
+def test_norwegian_code_request_is_likely_phishing(tmp_path):
+    result = checker(tmp_path).analyze("Kan du sende koden som nettopp kom?")
+    assert result.verdict == "likely_phishing"
+    delivered = checker(tmp_path).analyze("Din kode er 193044. Den gjelder i fem minutter.")
+    assert delivered.verdict == "low"
+
+
 def test_ordinary_fee_and_refund_mentions_stay_low(tmp_path):
     pipe = checker(tmp_path)
     for text in (

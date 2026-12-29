@@ -17,7 +17,10 @@ CODE_DELIVERY_RE = re.compile(
     re.I,
 )
 CODE_REQUEST_RE = re.compile(
-    r"\b(send|reply with|share|give|tell|forward|enter|confirm|verify)\b.{0,48}\b(code|password|otp|passord|kode)\b",
+    r"\b(send|reply with|share|give|tell|forward|enter|confirm|verify|"
+    r"sende|skicka|schick|schicken|envoyer|envoie|envía|enviar|envíe)\b"
+    r".{0,48}\b(code|password|otp|passord|kode|koden|kod|"
+    r"lösenord|adgangskode|passwort|mot de passe|contraseña|código|codigo)\b",
     re.I,
 )
 # A bare fee or refund mention is not a request. The nearby words have to ask for payment or action.
@@ -327,7 +330,7 @@ def _family_new_number(text: str) -> bool:
 
 def _code_request(text: str) -> bool:
     if CODE_DELIVERY_RE.search(text) and not re.search(
-        r"\b(send|reply with|give me|tell me|forward)\b", text, re.I
+        r"\b(send|reply with|give me|tell me|forward|sende|skicka|envoyer|enviar)\b", text, re.I
     ):
         return False
     match = CODE_REQUEST_RE.search(text)
