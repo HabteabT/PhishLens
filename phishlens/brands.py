@@ -81,6 +81,12 @@ BRANDS: dict[str, frozenset[str]] = {
     "vipps": frozenset({"vipps.no", "vippsmobilepay.com"}),
     "skatteetaten": frozenset({"skatteetaten.no"}),
     "experian": frozenset({"experian.com", "experian.no"}),
+    "nav": frozenset({"nav.no"}),
+    "sparebank": frozenset({"sparebank1.no"}),
+    "nordea": frozenset({"nordea.com", "nordea.no", "nordea.se", "nordea.dk", "nordea.fi"}),
+    "docusign": frozenset({"docusign.com", "docusign.net"}),
+    "hmrc": frozenset({"hmrc.gov.uk"}),
+    "irs": frozenset({"irs.gov"}),
 }
 
 ALL_OFFICIAL: frozenset[str] = frozenset().union(*BRANDS.values())
@@ -356,5 +362,7 @@ def brand_hits(host: str) -> list[BrandHit]:
         for brand in BRANDS:
             if brand in folded_parts:
                 add(brand, "token", label)
+            elif len(brand) >= 6 and any(levenshtein(part, brand) == 1 for part in folded_parts):
+                add(brand, "typo", label)
 
     return hits
