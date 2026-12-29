@@ -87,6 +87,9 @@ BRANDS: dict[str, frozenset[str]] = {
     "docusign": frozenset({"docusign.com", "docusign.net"}),
     "hmrc": frozenset({"hmrc.gov.uk"}),
     "irs": frozenset({"irs.gov"}),
+    "outlook": frozenset({"outlook.com", "live.com", "office.com", "microsoft.com", "office365.com"}),
+    "icloud": frozenset({"icloud.com", "apple.com"}),
+    "onedrive": frozenset({"onedrive.com", "live.com", "office.com", "microsoft.com"}),
 }
 
 ALL_OFFICIAL: frozenset[str] = frozenset().union(*BRANDS.values())
@@ -96,6 +99,11 @@ DISPLAY_ALIASES: dict[str, str] = {
     "wells fargo": "wellsfargo",
     "bank of america": "bankofamerica",
     "sparebank 1": "sparebank",
+}
+
+# Product hosts that are real for one brand even though the registrable domain is shared.
+PRODUCT_HOSTS: dict[str, frozenset[str]] = {
+    "onedrive": frozenset({"sharepoint.com"}),
 }
 
 # Shared hosting domains. A page here can belong to many different people.
@@ -261,7 +269,9 @@ def official_domain(brand: str, registered: str) -> bool:
     A name that merely starts with the brand, such as google.example, is not official.
     Country sites such as google.no and amazon.no are listed, so they stay official.
     """
-    return registered in BRANDS.get(brand, ())
+    if registered in BRANDS.get(brand, ()):
+        return True
+    return registered in PRODUCT_HOSTS.get(brand, ())
 
 
 def host_list_status(host: str) -> str | None:

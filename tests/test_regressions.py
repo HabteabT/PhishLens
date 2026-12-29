@@ -16,6 +16,15 @@ def checker(tmp_path):
     return Pipeline(Settings(storage_path=tmp_path / "analyses.jsonl"))
 
 
+def test_outlook_lookalike_is_flagged_and_real_hosts_stay_low(tmp_path):
+    pipe = checker(tmp_path)
+    lookalike = pipe.analyze("https://outlook-secure.example/login")
+    assert lookalike.verdict == "likely_phishing"
+    for url in ("https://outlook.com/", "https://www.icloud.com/", "https://onedrive.live.com/"):
+        result = pipe.analyze(url)
+        assert result.verdict == "low"
+
+
 def test_two_word_sender_name_is_flagged(tmp_path):
     result = checker(tmp_path).analyze(
         "From: Wells Fargo <alerts@random-mail.example>\nSubject: Account\n\nSee the note.\n"
