@@ -60,7 +60,7 @@ The brand and organization lists are in `phishlens/brands.py`. Official domains 
 
 ### Message language (`text_signals`)
 
-Looks for phrases about passwords and security codes, payment or gift cards, account threats, parcel and toll notices, impersonation, secrecy, and urgency. English and a set of Norwegian phrases are included. A delivered verification code is not treated as a request for that code. A phrase is ignored when it is directly negated, as in "do not verify your password".
+Looks for phrases about passwords and security codes, payment or gift cards, account threats, parcel and toll notices, impersonation, secrecy, and urgency. English, Norwegian, Swedish, Danish, German, French, and Spanish phrases are included. A delivered verification code is not treated as a request for that code. A mention of a gift card is not treated as a request to buy one. A phrase is ignored when it is directly negated, as in "do not verify your password".
 
 Urgency alone is mild. Three urgency phrases together become a strong clue. Password and payment phrases are serious. Account threats and secrecy are strong.
 
@@ -102,6 +102,14 @@ Off until `PHISHLENS_AI_API_KEY` is set. The pasted text is sent to an OpenAI-co
 ## Adding a check
 
 Register it in `phishlens/analyzers/__init__.py`. The pipeline will include it in `sources` for every analysis. See [CONTRIBUTING.md](../CONTRIBUTING.md).
+
+## Pictures and QR codes
+
+A screenshot or QR picture can be chosen on the check page. The browser reads the QR code locally. The picture is not uploaded and not saved. If a QR code holds a link or message, that text is checked. The link is still not opened. If no QR code is found, the page asks for the words from the picture.
+
+## A larger test set
+
+`phishlens/corpus.py` holds fictional ordinary, suspicious, and phishing-style messages. `python -m phishlens.evaluate` prints misses and false alarms. The domains are reserved example names, so the set can be run without opening a live site.
 
 ## Network files are not a check
 

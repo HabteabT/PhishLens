@@ -8,13 +8,13 @@ Checks look for a fixed set of clues. A message can be hostile without any of th
 
 ## What the checks cannot see
 
-- Pictures, attachments, and password-protected files are not opened. Only pasted text is read.
+- Attachments and password-protected files are not opened. A screenshot can be chosen so the browser can read a QR code. Picture text that is not in a QR code still needs to be pasted. The picture is not uploaded and not saved.
 - Short links are not followed, on purpose. The destination stays hidden, and the result says so.
 - Pages are not loaded, and DNS is not resolved. When registration lookup is on, the domain name is sent to the public registration service. That answer can raise the score and cannot lower it. A convincing host with no lexical clue can still score low.
 - The header parser reads a header block, including one that starts after a short intro, and common encoded bodies. It is still not a full mail client.
-- Phrase lists cover English and a set of Norwegian scam phrases. Other languages still need more phrases.
+- Phrase lists cover English, Norwegian, Swedish, Danish, German, French, and Spanish scam phrases. Other languages still need more phrases.
 - A write-up about phishing can contain the same phrases and score higher because of that.
-- A casual sentence such as "please verify your password" or "pick up a gift card" can score as high as a fraud request. A phrase is ignored when it is directly negated, as in "do not verify your password".
+- A casual sentence such as "please verify your password" can score as high as a fraud request. A mention of a gift card is not treated as a request to buy one. A phrase is ignored when it is directly negated, as in "do not verify your password".
 - The brand list is short. Real organizations that are missing from it will not get a lookalike warning. Names that are also ordinary words, such as a host that is exactly `chase.example`, can be flagged.
 - A one-character typo is only checked for brand names of six letters or more, so shorter names produce fewer accidental hits and also miss some lookalikes.
 - International domains written in punycode get a mild clue even when they are legitimate. Mixed-script hosts are treated as serious.
