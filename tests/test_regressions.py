@@ -30,6 +30,14 @@ def test_official_country_domains_stay_low(tmp_path):
         assert not any(item.severity == "high" for item in result.observations)
 
 
+def test_example_hosts_are_not_treated_as_google_or_amazon(tmp_path):
+    pipe = checker(tmp_path)
+    for url in ("https://google.example/", "https://amazon.example/orders"):
+        result = pipe.analyze(url)
+        assert result.verdict == "likely_phishing"
+        assert not any(item.id.startswith("known-org-") for item in result.observations)
+
+
 def test_repeated_short_links_count_once(tmp_path):
     result = checker(tmp_path).analyze(
         "https://bit.ly/one https://bit.ly/two https://bit.ly/three"

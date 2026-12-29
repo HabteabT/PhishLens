@@ -249,11 +249,12 @@ def registrable_domain(host: str) -> str:
 
 
 def official_domain(brand: str, registered: str) -> bool:
-    if registered in BRANDS.get(brand, ()):
-        return True
-    if brand in {"amazon", "google"} and registered.split(".")[0] == brand:
-        return True
-    return False
+    """True only for a domain listed for that organization.
+
+    A name that merely starts with the brand, such as google.example, is not official.
+    Country sites such as google.no and amazon.no are listed, so they stay official.
+    """
+    return registered in BRANDS.get(brand, ())
 
 
 def host_list_status(host: str) -> str | None:
