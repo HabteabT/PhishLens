@@ -16,6 +16,17 @@ def checker(tmp_path):
     return Pipeline(Settings(storage_path=tmp_path / "analyses.jsonl"))
 
 
+def test_ordinary_password_reminder_stays_low(tmp_path):
+    pipe = checker(tmp_path)
+    for text in (
+        "Please reset your password from the official site when you have time.",
+        "IT reminder: please update your password before Friday.",
+    ):
+        result = pipe.analyze(text)
+        assert result.verdict == "low"
+        assert result.score <= 20
+
+
 def test_urgent_inside_another_word_stays_low(tmp_path):
     result = checker(tmp_path).analyze("The insurgent group was mentioned in class.")
     assert result.verdict == "low"

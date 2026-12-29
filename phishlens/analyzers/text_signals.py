@@ -34,8 +34,6 @@ CATEGORIES = [
             "verify your password",
             "confirm your password",
             "enter your password",
-            "reset your password",
-            "update your password",
             "provide your password",
             "one-time password",
             "one time password",
@@ -212,6 +210,19 @@ CATEGORIES = [
             "sagen sie es niemandem",
             "ne le dites à personne",
             "no se lo digas a nadie",
+        ],
+    },
+    {
+        "id": "password-reminder",
+        "title": "Mentions resetting or updating a password",
+        "detail": (
+            "A reminder to change a password is common in ordinary mail. "
+            "It is a mild clue unless the same message also asks you to send the password or open an unfamiliar link."
+        ),
+        "severity": "low",
+        "phrases": [
+            "reset your password",
+            "update your password",
         ],
     },
     {
