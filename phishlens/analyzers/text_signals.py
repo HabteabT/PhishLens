@@ -260,6 +260,9 @@ def _matches(text: str, phrases: list[str]) -> list[str]:
             index = lowered.find(phrase, start)
             if index < 0:
                 break
+            if not _bounded(lowered, phrase, index):
+                start = index + 1
+                continue
             prefix = lowered[max(0, index - 18) : index]
             if NEGATION_RE.search(prefix):
                 start = index + len(phrase)
@@ -267,6 +270,13 @@ def _matches(text: str, phrases: list[str]) -> list[str]:
             found.append(phrase)
             break
     return found
+
+
+def _bounded(text: str, phrase: str, index: int) -> bool:
+    before = text[index - 1] if index else " "
+    end = index + len(phrase)
+    after = text[end] if end < len(text) else " "
+    return not before.isalnum() and not after.isalnum()
 
 
 def _excerpt(text: str, phrase: str) -> str:
