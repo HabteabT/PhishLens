@@ -38,7 +38,7 @@ The pasted text is classified as a link, an email, or a message.
 - Anything else is a message.
 - The user can override that choice.
 
-Links are taken from plain URLs, HTML `href` values, and Markdown links. Up to 40 links are checked. Email headers are read from a header block, including one that starts after a short intro. Common encoded bodies are decoded locally. PhishLens does not open attachments.
+Links are taken from plain URLs, HTML `href` values, and Markdown links. Up to 40 links are checked. If a paste has more, a later lookalike is kept and the result says that some links were left out. Email headers are read from a header block, including one that starts after a short intro. Common encoded bodies are decoded locally. PhishLens does not open attachments.
 
 ## Checks
 
@@ -49,20 +49,21 @@ Local only. The link is not opened and DNS is not queried.
 - `javascript:`, `data:`, and `vbscript:` addresses are a serious clue.
 - A user name before `@` in the address is a serious clue, because the host after `@` is the destination.
 - A raw IP address is a strong clue.
-- A familiar organization name on the wrong registered domain is a serious clue. So is a one-character typo of a longer brand name, or a brand name beside words such as `login` or `secure`.
+- A familiar organization name on the wrong registered domain is a serious clue. So is a one-character typo of a longer brand name, `rn` written in place of `m`, a brand glued into a longer host, or a brand name beside words such as `login` or `secure`.
+- Only a domain listed for that organization counts as official. `google.no` is listed. `google.example` is not.
 - Mixed writing systems in the host are a serious clue.
 - Punycode that does not match the brand list is a mild clue.
 - A known shortener is a strong clue. Short links are not expanded, because requesting them can tell the sender that the message was checked.
 - A sign-in style path on a domain that is not in the local organization list is a mild clue.
 - A domain on the built-in organization list, or on a shared-hosting list, adds a note worth zero points. The note says that the list is not proof the page is genuine.
 
-The brand and organization lists are in `phishlens/brands.py`. Official domains are there so the real organization's own host is not flagged. A match is lexical. It does not identify the operator of the site.
+The brand and organization lists are in `phishlens/brands.py`. Official domains are there so the real organization's own host is not flagged. A match is lexical. It does not identify the operator of the site. The reading names the site a person would actually visit, such as the registered domain behind a longer host. That reading does not add points.
 
 ### Message language (`text_signals`)
 
-Looks for phrases about passwords and security codes, payment or gift cards, account threats, parcel and toll notices, impersonation, secrecy, and urgency. English, Norwegian, Swedish, Danish, German, French, and Spanish phrases are included. A delivered verification code is not treated as a request for that code. A mention of a gift card is not treated as a request to buy one. A phrase is ignored when it is directly negated, as in "do not verify your password".
+Looks for phrases about passwords and security codes, payment or gift cards, account threats, parcel and toll notices, impersonation, secrecy, and urgency. English, Norwegian, Swedish, Danish, German, French, and Spanish phrases are included. A delivered verification code is not treated as a request for that code. A request to send a code is checked in those languages, including "sende koden". A mention of a gift card is not treated as a request to buy one. A phrase is ignored when it is directly negated, as in "do not verify your password". A phrase is matched as its own word, so "urgent" does not match inside "insurgent".
 
-Urgency alone is mild. Three urgency phrases together become a strong clue. Password and payment phrases are serious. Account threats and secrecy are strong.
+Urgency alone is mild. Three urgency phrases together become a strong clue. A reminder to reset or update a password is mild. A fee or refund is serious only when the message asks to pay, click, or confirm. A direct password or payment request is serious. Account threats and secrecy are strong.
 
 ### Link text comparison (`link_mismatch`)
 
@@ -73,7 +74,7 @@ Compares visible text with the destination in HTML, Markdown, and `visible <http
 If the paste starts with a `From:` header:
 
 - A sender domain that imitates a known organization is a serious clue.
-- A display name that names an organization while the address domain does not is a serious clue.
+- A display name that names an organization while the address domain does not is a serious clue. Two-word names such as Wells Fargo are read as well.
 - A `Reply-To` domain that differs from the `From` domain is a strong clue. Mailing lists do this too.
 - A pasted `Authentication-Results` or `Received-SPF` line that says SPF, DKIM, or DMARC failed is a strong clue. PhishLens does not query those records itself.
 
@@ -109,7 +110,7 @@ A screenshot or QR picture can be chosen on the check page. The browser reads th
 
 ## A larger test set
 
-`phishlens/corpus.py` holds fictional ordinary, suspicious, and phishing-style messages. `python -m phishlens.evaluate` prints misses and false alarms. The domains are reserved example names, so the set can be run without opening a live site.
+`phishlens/corpus.py` holds fictional ordinary, suspicious, and phishing-style messages, including ordinary sentences that should stay low and lookalikes that should not. `python -m phishlens.evaluate` prints misses and false alarms. The domains are reserved example names, so the set can be run without opening a live site.
 
 ## Network files are not a check
 
