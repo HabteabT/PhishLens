@@ -60,6 +60,12 @@ CASES: list[dict[str, str]] = [
     {"id": "ordinary-skatteetaten", "group": "ordinary", "expect": "low", "content": "https://www.skatteetaten.no/"},
     {"id": "ordinary-short-plain", "group": "ordinary", "expect": "low", "content": "See you at the station at 8."},
     {"id": "ordinary-question", "group": "ordinary", "expect": "low", "content": "Did you get the keys I left in the envelope?"},
+    {"id": "ordinary-password-reminder", "group": "ordinary", "expect": "low", "content": "IT reminder: please update your password before Friday."},
+    {"id": "ordinary-reset-official-site", "group": "ordinary", "expect": "low", "content": "Please reset your password from the official site when you have time."},
+    {"id": "ordinary-delivery-fee-included", "group": "ordinary", "expect": "low", "content": "The delivery fee is included in the total."},
+    {"id": "ordinary-refund-in-account", "group": "ordinary", "expect": "low", "content": "You can claim your refund in the shop account."},
+    {"id": "ordinary-insurgent-word", "group": "ordinary", "expect": "low", "content": "The insurgent group was mentioned in class."},
+    {"id": "ordinary-code-delivered-again", "group": "ordinary", "expect": "low", "content": "Din kode er 193044. Ikke send den til noen."},
     {"id": "ordinary-file-name", "group": "ordinary", "expect": "low", "content": "The file is called budget-2026.xlsx and it is in the team folder."},
     {"id": "ordinary-birthday", "group": "ordinary", "expect": "low", "content": "Happy birthday. I hope the day is quiet and good."},
     {"id": "ordinary-doctor", "group": "ordinary", "expect": "low", "content": "The clinic asked me to confirm the time by phone, using the number on their card."},
@@ -171,6 +177,14 @@ CASES: list[dict[str, str]] = [
     {"id": "phish-sms-bank", "group": "phishing", "expect": "likely_phishing", "content": "Bank SMS: kontoen din er sperret. Bekreft passord: https://bank-sms.example/login"},
     {"id": "phish-sms-parcel", "group": "phishing", "expect": "likely_phishing", "content": "Pakke venter. Betal gebyr nå: https://pakke-gebyr.example/spor"},
     {"id": "phish-sms-new-number", "group": "phishing", "expect": "likely_phishing", "content": "Hei pappa, jeg har mistet telefonen. Dette er mitt nye nummer. Send koden."},
+    {"id": "phish-google-example", "group": "phishing", "expect": "likely_phishing", "content": "https://google.example/login"},
+    {"id": "phish-amazon-example", "group": "phishing", "expect": "likely_phishing", "content": "https://amazon.example/orders"},
+    {"id": "phish-glued-paypal", "group": "phishing", "expect": "likely_phishing", "content": "https://paypalsecure.example/login"},
+    {"id": "phish-rn-amazon", "group": "phishing", "expect": "likely_phishing", "content": "https://arnazon.example/login"},
+    {"id": "phish-outlook-hyphen", "group": "phishing", "expect": "likely_phishing", "content": "https://outlook-secure.example/login"},
+    {"id": "phish-wells-fargo-name", "group": "phishing", "expect": "likely_phishing", "content": "From: Wells Fargo <alerts@random-mail.example>\nSubject: Account\n\nSee the note.\n"},
+    {"id": "phish-norwegian-send-code", "group": "phishing", "expect": "likely_phishing", "content": "Kan du sende koden som nettopp kom?"},
+    {"id": "phish-link-after-forty", "group": "phishing", "expect": "likely_phishing", "content": " ".join(f"https://note{index}.example/page" for index in range(40)) + " https://paypa1.example/login"},
 ]
 
 
