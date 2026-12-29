@@ -20,6 +20,15 @@ CODE_REQUEST_RE = re.compile(
     r"\b(send|reply with|share|give|tell|forward|enter|confirm|verify)\b.{0,48}\b(code|password|otp|passord|kode)\b",
     re.I,
 )
+# A bare fee or refund mention is not a request. The nearby words have to ask for payment or action.
+PHRASE_CONTEXT = {
+    "delivery fee": re.compile(r"\b(pay|paid|unpaid|outstanding|click|confirm)\b", re.I),
+    "claim your refund": re.compile(r"\b(click|confirm|password|now|link)\b", re.I),
+    "you are owed a refund": re.compile(r"\b(click|confirm|password|enter|link)\b", re.I),
+    "tax refund": re.compile(r"\b(click|claim|confirm|password|link)\b", re.I),
+    "bank transfer": re.compile(r"\b(send|make|wire|please|request)\b", re.I),
+    "pay the fee": re.compile(r"\b(pay|click|now|link)\b", re.I),
+}
 
 CATEGORIES = [
     {
@@ -276,6 +285,10 @@ def _matches(text: str, phrases: list[str]) -> list[str]:
                 continue
             prefix = lowered[max(0, index - 18) : index]
             if NEGATION_RE.search(prefix):
+                start = index + len(phrase)
+                continue
+            context = PHRASE_CONTEXT.get(phrase)
+            if context and not context.search(lowered):
                 start = index + len(phrase)
                 continue
             found.append(phrase)

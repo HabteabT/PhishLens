@@ -16,6 +16,16 @@ def checker(tmp_path):
     return Pipeline(Settings(storage_path=tmp_path / "analyses.jsonl"))
 
 
+def test_ordinary_fee_and_refund_mentions_stay_low(tmp_path):
+    pipe = checker(tmp_path)
+    for text in (
+        "The delivery fee is included in the total.",
+        "You can claim your refund in the shop account.",
+    ):
+        result = pipe.analyze(text)
+        assert result.verdict == "low"
+
+
 def test_ordinary_password_reminder_stays_low(tmp_path):
     pipe = checker(tmp_path)
     for text in (
