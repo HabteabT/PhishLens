@@ -234,7 +234,7 @@ class UrlSignalAnalyzer(BaseAnalyzer):
                     title="The domain name is packed with hyphens",
                     detail="Several hyphens in one name are often used to imitate a longer official address.",
                     evidence=url.raw,
-                    severity="low",
+                    severity="medium" if sensitive else "low",
                 )
             )
         digits = sum(char.isdigit() for char in registered_label)

@@ -31,6 +31,7 @@ HREF_RE = re.compile(
 )
 MARKDOWN_URL_RE = re.compile(r"""\[[^\]]+\]\((https?://[^)\s]+)\)""", re.I)
 RAW_URL_RE = re.compile(r"""https?://[^\s<>"'`]+|www\.[^\s<>"'`]+""", re.I)
+DANGEROUS_URL_RE = re.compile(r"""(?:javascript|data|vbscript):[^\s<>"'`]+""", re.I)
 ANCHOR_RE = re.compile(
     r"""<a\s+[^>]*href\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s>]+))[^>]*>(.*?)</a>""",
     re.I | re.S,
@@ -161,6 +162,7 @@ def extract_urls(content: str) -> list[ParsedUrl]:
     candidates.extend(_href_value(item) for item in HREF_RE.findall(content))
     candidates.extend(MARKDOWN_URL_RE.findall(content))
     candidates.extend(RAW_URL_RE.findall(content))
+    candidates.extend(DANGEROUS_URL_RE.findall(content))
     found: list[ParsedUrl] = []
     seen: set[str] = set()
     for candidate in candidates:
