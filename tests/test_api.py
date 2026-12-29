@@ -22,6 +22,16 @@ def test_page_is_local_and_states_the_limit():
     assert "The link is not opened." in html
     assert "Live check is on." in html
     assert "live: true" in script
+    assert "Screenshot or QR code, optional" in html
+    assert "Try a fictional QR sample" in html
+    assert "jsQR.js" in html
+    sample = TestClient(create_app(Settings())).get("/qr-sample.png")
+    assert sample.status_code == 200
+    assert sample.headers["content-type"].startswith("image/")
+    qr = (PACKAGE_ROOT / "web" / "jsQR.js").read_text(encoding="utf-8")
+    for token in ("innerHTML", "outerHTML", "insertAdjacentHTML", "localStorage", "sessionStorage", "document.write"):
+        assert token not in qr
+        assert token not in script
 
 
 def test_meta_hides_secrets_and_analyze_does_not_store(tmp_path):

@@ -14,8 +14,11 @@ const fileInput = document.querySelector("#capture");
 const fileNote = document.querySelector("#file-note");
 const checks = document.querySelector("#checks");
 const liveNote = document.querySelector("#live-note");
+const pictureInput = document.querySelector("#picture");
+const pictureNote = document.querySelector("#picture-note");
 const FILE_HINT = "Export a pcap or pcapng from Wireshark. Up to 8 MB. Read once, then discarded.";
 const LIVE_HINT = "Live check is on. Paste, and the score updates. The link is not opened.";
+const PICTURE_HINT = "The picture stays in this browser. PhishLens reads a QR code if it finds one, and does not save the picture.";
 let metaState = { training_enabled: false };
 const kindButtons = Array.from(document.querySelectorAll("[data-kind]"));
 
@@ -585,7 +588,9 @@ document.querySelector("#clear").addEventListener("click", () => {
   cancelLive();
   content.value = "";
   fileInput.value = "";
+  if (pictureInput) pictureInput.value = "";
   fileNote.textContent = FILE_HINT;
+  if (pictureNote) pictureNote.textContent = PICTURE_HINT;
   updateCount();
   showEmpty();
   content.focus();
@@ -600,6 +605,73 @@ fileInput.addEventListener("change", () => {
     : FILE_HINT;
   if (file) cancelLive();
 });
+
+async function readPicture() {
+  const file = pictureInput && pictureInput.files && pictureInput.files[0];
+  if (!file) {
+    if (pictureNote) pictureNote.textContent = PICTURE_HINT;
+    return;
+  }
+  if (file.size > 8 * 1024 * 1024) {
+    pictureNote.textContent = "That picture is larger than 8 MB. Choose a smaller screenshot.";
+    pictureInput.value = "";
+    return;
+  }
+  pictureNote.textContent = "Reading the picture in this browser...";
+  try {
+    const bitmap = await createImageBitmap(file);
+    const canvas = document.createElement("canvas");
+    canvas.width = bitmap.width;
+    canvas.height = bitmap.height;
+    const context = canvas.getContext("2d");
+    if (!context) {
+      pictureNote.textContent = "This browser could not read the picture. Paste the text from it instead.";
+      return;
+    }
+    context.drawImage(bitmap, 0, 0);
+    const image = context.getImageData(0, 0, canvas.width, canvas.height);
+    const decoded = typeof jsQR === "function" ? jsQR(image.data, image.width, image.height) : null;
+    if (!decoded || !decoded.data) {
+      pictureNote.textContent = "No QR code was found. Paste the words from the picture instead. The picture was not saved.";
+      return;
+    }
+    content.value = decoded.data;
+    updateCount();
+    setKind("auto");
+    pictureNote.textContent = "QR code read. The link is not opened. The picture was not saved.";
+    scheduleLive(true);
+  } catch {
+    pictureNote.textContent = "The picture could not be read. Paste the text from it instead.";
+  }
+}
+
+if (pictureInput) {
+  pictureInput.addEventListener("change", () => {
+    readPicture();
+  });
+}
+
+const qrSample = document.querySelector("#qr-sample");
+if (qrSample) {
+  qrSample.addEventListener("click", async () => {
+    if (pictureNote) pictureNote.textContent = "Reading the fictional QR sample in this browser...";
+    try {
+      const response = await fetchReady("/qr-sample.png");
+      if (!response.ok) {
+        pictureNote.textContent = "The fictional QR sample could not be loaded.";
+        return;
+      }
+      const blob = await response.blob();
+      const file = new File([blob], "qr-sample.png", { type: "image/png" });
+      const transfer = new DataTransfer();
+      transfer.items.add(file);
+      if (pictureInput) pictureInput.files = transfer.files;
+      await readPicture();
+    } catch {
+      if (pictureNote) pictureNote.textContent = "The fictional QR sample could not be read.";
+    }
+  });
+}
 
 form.addEventListener("submit", (event) => {
   event.preventDefault();
