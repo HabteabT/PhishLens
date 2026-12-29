@@ -16,6 +16,13 @@ def checker(tmp_path):
     return Pipeline(Settings(storage_path=tmp_path / "analyses.jsonl"))
 
 
+def test_brand_glued_into_a_longer_name_is_flagged(tmp_path):
+    result = checker(tmp_path).analyze("https://paypalsecure.com/login")
+    assert result.verdict == "likely_phishing"
+    hosted = checker(tmp_path).analyze("https://files.amazonaws.com/notes")
+    assert hosted.verdict == "low"
+
+
 def test_norwegian_code_request_is_likely_phishing(tmp_path):
     result = checker(tmp_path).analyze("Kan du sende koden som nettopp kom?")
     assert result.verdict == "likely_phishing"

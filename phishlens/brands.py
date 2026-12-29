@@ -352,6 +352,13 @@ def brand_hits(host: str) -> list[BrandHit]:
                 continue
             if len(brand) >= 6 and levenshtein(folded_sld, brand) == 1:
                 add(brand, "typo", sld)
+            elif (
+                len(brand) >= 6
+                and registered not in INFRASTRUCTURE_DOMAINS
+                and brand in folded_sld
+                and folded_sld != brand
+            ):
+                add(brand, "embedded", sld)
 
     for label in labels:
         parts = [part for part in label.split("-") if part]
