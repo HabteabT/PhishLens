@@ -16,6 +16,14 @@ def checker(tmp_path):
     return Pipeline(Settings(storage_path=tmp_path / "analyses.jsonl"))
 
 
+def test_two_word_sender_name_is_flagged(tmp_path):
+    result = checker(tmp_path).analyze(
+        "From: Wells Fargo <alerts@random-mail.example>\nSubject: Account\n\nSee the note.\n"
+    )
+    assert result.verdict == "likely_phishing"
+    assert any(item.id == "display-name-wellsfargo" for item in result.observations)
+
+
 def test_rn_lookalike_of_amazon_is_flagged(tmp_path):
     result = checker(tmp_path).analyze("https://arnazon.com/login")
     assert result.verdict == "likely_phishing"

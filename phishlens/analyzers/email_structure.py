@@ -5,17 +5,19 @@ from __future__ import annotations
 import re
 
 from phishlens.analyzers.base import BaseAnalyzer, Submission
-from phishlens.brands import BRANDS, brand_hits, brands_in_text, fold, official_domain, registrable_domain
+from phishlens.brands import BRANDS, DISPLAY_ALIASES, brand_hits, brands_in_text, fold, official_domain, registrable_domain
 from phishlens.extract import domain_of, split_mailbox
 from phishlens.models import Observation, SourceReport
 
 
 def _original_brand(display_name: str, brand: str) -> str:
     folded = fold(display_name)
-    match = re.search(rf"\b{re.escape(brand)}\b", folded)
-    if match is None:
-        return brand
-    return display_name[match.start() : match.end()]
+    tokens = [brand, *[alias for alias, mapped in DISPLAY_ALIASES.items() if mapped == brand]]
+    for token in tokens:
+        match = re.search(rf"\b{re.escape(token)}\b", folded)
+        if match is not None:
+            return display_name[match.start() : match.end()]
+    return brand
 
 
 class EmailStructureAnalyzer(BaseAnalyzer):

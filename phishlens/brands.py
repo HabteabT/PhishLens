@@ -91,6 +91,13 @@ BRANDS: dict[str, frozenset[str]] = {
 
 ALL_OFFICIAL: frozenset[str] = frozenset().union(*BRANDS.values())
 
+# Two-word names people actually see. The brand key stays one token for domain checks.
+DISPLAY_ALIASES: dict[str, str] = {
+    "wells fargo": "wellsfargo",
+    "bank of america": "bankofamerica",
+    "sparebank 1": "sparebank",
+}
+
 # Shared hosting domains. A page here can belong to many different people.
 INFRASTRUCTURE_DOMAINS: frozenset[str] = frozenset(
     {
@@ -317,6 +324,9 @@ def brands_in_text(text: str) -> list[str]:
     found = []
     for brand in BRANDS:
         if re.search(rf"\b{re.escape(brand)}\b", folded):
+            found.append(brand)
+    for alias, brand in DISPLAY_ALIASES.items():
+        if brand not in found and re.search(rf"\b{re.escape(alias)}\b", folded):
             found.append(brand)
     return found
 
